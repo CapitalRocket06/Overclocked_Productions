@@ -17,7 +17,7 @@ const App = {
   },
   example() {
     const p = State.blank('Example factory'); p.targets = [{ item: 'Reinforced Iron Plate', rate: 5 }];
-    State.open(p, { example: true });
+    State.open(p, { example: true }); if (typeof Send !== 'undefined') { Send.run({ quiet: true }); State.example = true; }
   }
 };
 UI.actions.example = () => App.example();

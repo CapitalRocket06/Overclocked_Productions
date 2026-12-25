@@ -20,7 +20,7 @@ const PORTS = {
   'Miner Mk.1': { out: 'b3' }, 'Miner Mk.2': { out: 'b3' }, 'Miner Mk.3': { out: 'b3' },
   'Oil Extractor': { out: 'p4' }, 'Water Extractor': { out: 'p10' }, 'Resource Well Extractor': { out: 'p3' },
   'Biomass Burner': { in: 'b4' }, 'Coal-Powered Generator': { in: 'b3 p7' }, 'Fuel-Powered Generator': { in: 'p10' },
-  'Nuclear Power Plant': { in: 'b12 p24', out: 'b18' }, 'Alien Power Augmenter': { in: 'b14' },
+  'Nuclear Power Plant': { in: 'b12 p24', out: 'b18' },
   'Storage Container': { in: 'b3', out: 'b3' }, 'Industrial Storage Container': { in: 'b3 b7', out: 'b3 b7' },
   'Fluid Buffer': { in: 'p3', out: 'p3' }, 'Industrial Fluid Buffer': { in: 'p7', out: 'p7' },
   'Dimensional Depot Uploader': { in: 'b3' }, 'AWESOME Sink': { in: 'b8' },

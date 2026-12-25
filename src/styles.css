@@ -94,9 +94,9 @@ td .rates span{white-space:nowrap}
 .adv table td,.adv table th{padding:4px 8px 4px 0}
 .opt-clock tr{cursor:pointer}.opt-clock tr.sel td{color:var(--accent);font-weight:600}
 :root[data-theme=light] .opt-clock tr.sel td{color:#8A4506}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px;align-items:start}
+.cols{columns:3 290px;column-gap:16px}.cols>.panel{break-inside:avoid;margin-bottom:16px}
 .diagram{overflow:auto;max-height:560px;background:var(--bg);border:1px solid var(--line)}
-.diagram svg{display:block;margin:auto}
+.diagram svg{display:block;margin:auto;height:auto;width:100%}
 .diagram .node rect{fill:var(--panel);stroke:var(--line)}
 .diagram .node.step{cursor:pointer}
 .diagram .node.step:hover rect,.diagram .node.step:focus rect{stroke:var(--accent)}
@@ -164,3 +164,44 @@ dialog::backdrop{background:#0009}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 #print{display:none}
+
+/* Layout tab */
+.work{display:flex;flex-direction:column;height:calc(100dvh - 51px);min-height:420px;background:var(--bg)}
+.work.is-full{height:100vh}
+.tbar{padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line)}
+.tbar .btn.sq:has(span){padding:4px 10px}
+.mid{flex:1;display:flex;min-height:0;position:relative}
+.left{width:268px;flex:none;background:var(--panel);display:flex;flex-direction:column;min-height:0}
+.totals{width:212px;flex:none;background:var(--panel);overflow:auto;padding:12px 14px}
+.no-left .left,.no-right .totals{display:none}
+.edge{width:15px;flex:none;border:0;padding:0;background:var(--panel);cursor:pointer;color:var(--muted);border-left:1px solid var(--line);border-right:1px solid var(--line)}
+.edge:hover{color:var(--text);background:var(--raise)}
+.edge svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4}
+.grid{flex:1;position:relative;min-width:0;overflow:hidden;outline-offset:-3px}
+.grid canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ptabs{display:flex;border-bottom:1px solid var(--line)}
+.tab{flex:1;background:none;border:0;border-bottom:2px solid transparent;padding:9px 4px 7px;cursor:pointer;color:var(--muted);font-weight:600;border-radius:0!important}
+.tab[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent)}
+.pbody{overflow:auto;padding:12px;flex:1;display:grid;gap:16px;align-content:start}
+.tray,.pal{display:grid;gap:6px}
+.tray-i{justify-content:flex-start;text-align:left;white-space:normal;line-height:1.2;padding:5px 9px;gap:9px}
+.pal{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pal-i{flex-direction:column;white-space:normal;line-height:1.15;font-size:13px;padding:8px 5px;gap:5px;justify-content:flex-start}
+.fld{display:grid;gap:4px}.fld>span{font-size:13px;color:var(--muted)}
+.fld .in,.fld select,.fld .dd{width:100%;max-width:none}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+.pick{justify-content:flex-start;white-space:normal;text-align:left}
+.left h4,.totals h4,.under h4{margin:12px 0 2px;font-size:13px;color:var(--muted);font-weight:600}
+.left .stack h4{margin:4px 0 -6px}
+.flowline{width:100%;text-align:left;font-size:14px;padding:2px 5px;min-height:28px;white-space:normal;line-height:1.2}
+.prob{width:100%;text-align:left;cursor:pointer;font-size:14px;line-height:1.3;color:var(--text)}
+.prob:hover{background:var(--raise)}
+.meter{height:9px;background:var(--bg);border:1px solid var(--line)}.meter i{display:block;height:100%}
+dl{display:grid;grid-template-columns:1fr auto;gap:3px 8px;margin:6px 0}dt{color:var(--muted)}dd{margin:0;font-weight:600;text-align:right}
+.row.io{gap:6px;font-size:14px;line-height:1.25;padding:2px 0}
+.fbar{display:flex;align-items:center;gap:8px 12px;padding:6px 12px;background:var(--panel);border-top:1px solid var(--line);flex-wrap:wrap}
+.ftabs{display:flex;gap:5px;overflow:auto;padding:2px}
+.count{white-space:nowrap}
+.under{display:none}
+@media(max-width:1080px){.totals,.edge.r{display:none}.under{display:block;padding:12px}.under .panel{columns:2 240px}}
+@media(max-width:760px){.work{height:78dvh}.mid{flex-direction:column}.left{order:2;width:100%;max-height:34%}.edge.l{display:none}.hide-s{display:none}.tbar .btn span{display:none}.tbar .btn.sq:has(span){padding:4px}.under .panel{columns:1}}
