@@ -205,3 +205,35 @@ dl{display:grid;grid-template-columns:1fr auto;gap:3px 8px;margin:6px 0}dt{color
 .under{display:none}
 @media(max-width:1080px){.totals,.edge.r{display:none}.under{display:block;padding:12px}.under .panel{columns:2 240px}}
 @media(max-width:760px){.work{height:78dvh}.mid{flex-direction:column}.left{order:2;width:100%;max-height:34%}.edge.l{display:none}.hide-s{display:none}.tbar .btn span{display:none}.tbar .btn.sq:has(span){padding:4px}.under .panel{columns:1}}
+
+/* Build cost and My factories */
+.costs{max-width:1240px;margin:0 auto;padding:18px 16px 30px;display:grid;gap:14px}
+.costs h1{margin:0}.costs .empty{display:grid;gap:12px;justify-items:start}
+.cost-grid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;align-items:start}
+.tbl th,.tbl td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.tbl th{font-size:13px;color:var(--muted);font-weight:600}.tbl .r{text-align:right}.tbl tr:last-child td{border-bottom:0}
+.tbl .in.sm{width:84px;min-height:30px;padding:3px 8px}.scroll-x{overflow-x:auto}.okt{color:var(--ok)}
+.lib{list-style:none;padding:0;margin:0}.lib li{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:11px 2px;border-bottom:1px solid var(--line)}.lib li>.grow{min-width:220px}
+.opt.two{grid-template-columns:1fr}
+@media(max-width:860px){.cost-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.tbl th,.tbl td{padding:6px 4px}.tbl .in.sm{width:64px}}
+
+/* Printing: only the print layout, black on white */
+#print{display:none}
+@page{size:landscape;margin:10mm}
+@media print{
+  :root,html,body{background:#fff!important;color:#000!important;color-scheme:light!important}
+  body>*:not(#print){display:none!important}
+  #print{display:block!important;font:10.5pt/1.35 Barlow,sans-serif;color:#000}
+  #print *{color:inherit;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #print h1{font:600 17pt/1.1 "Barlow Condensed",sans-serif;margin:0}#print h2{font:600 13pt/1.2 "Barlow Condensed",sans-serif;margin:5mm 0 1mm;break-after:avoid}
+  #print p{margin:.4mm 0}#print header{display:flex;justify-content:space-between;gap:6mm;align-items:flex-start}
+  #print .sheet{break-before:page;break-inside:avoid;height:185mm;overflow:hidden}#print .sheet header{height:19mm;font-size:9pt}
+  #print .key b{margin-left:2mm;border:.2mm solid #000;padding:0 .8mm}
+  #print svg{display:block;font-family:Barlow,sans-serif}#print .plan{overflow:visible}#print .ov{flex:none}
+  #print .halo{paint-order:stroke;stroke:#fff;stroke-width:.35;stroke-linejoin:round}
+  #print .facts{display:flex;gap:9mm;border:solid #000;border-width:.3mm 0;padding:2mm 0;margin:3mm 0}#print .facts b{font-size:14pt}
+  #print .two{display:grid;grid-template-columns:1fr 1fr;gap:8mm}#print .two h2{margin-top:1mm}
+  #print table{width:100%;border-collapse:collapse}#print th,#print td{border-bottom:.15mm solid #999;padding:.7mm 2mm;text-align:left}#print .r{text-align:right}#print tr{break-inside:avoid}#print .tick td:first-child{width:6mm;padding-right:0}
+  #print .box{display:inline-block;width:3.4mm;height:3.4mm;border:.3mm solid #000;vertical-align:-.5mm}
+}

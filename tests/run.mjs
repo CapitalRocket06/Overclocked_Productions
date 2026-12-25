@@ -1,0 +1,5 @@
+// Runs every test file, three at a time, and prints only what matters.   node tests/run.mjs [part of a name]
+import { readdirSync } from 'node:fs'; import { spawn } from 'node:child_process';
+const dir = new URL('.', import.meta.url).pathname, list = readdirSync(dir).filter(f => /^\d.*\.mjs$/.test(f) && f.includes(process.argv[2] || '')), out = {}; let bad = 0;
+const next = async () => { let f; while ((f = list.shift())) await new Promise(r => { const t = Date.now(), p = spawn('node', [dir + f]); let s = ''; p.stdout.on('data', d => s += d); p.stderr.on('data', d => s += d); p.on('close', c => { if (c) bad++; const fails = s.split('\n').filter(l => / FAIL |Error|^     /.test(l)).slice(0, 30); console.log(`${c ? 'FAIL' : 'pass'}  ${f}  ${(s.match(/  ok  /g) || []).length} ok, ${((Date.now() - t) / 1000).toFixed(0)} s${fails.length ? '\n' + fails.join('\n') : ''}`); r(); }); }); };
+await Promise.all([next(), next(), next()]); console.log(bad ? `${bad} file(s) failed` : 'All tests passed'); process.exitCode = bad ? 1 : 0;

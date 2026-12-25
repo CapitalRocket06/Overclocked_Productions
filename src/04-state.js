@@ -30,13 +30,23 @@ const State = (() => {
   function migrate(p) {
     if (!p || typeof p !== 'object' || !Array.isArray(p.targets)) throw Error('This is not a saved factory.');
     if (p.v > PLAN_VERSION) throw Error('This factory was saved by a newer version of the planner. Reload the page and try again.');
-    const b = blank(p.name), q = Object.assign(b, p, { settings: Object.assign(b.settings, p.settings), v: PLAN_VERSION });
+    const b = blank(typeof p.name === 'string' ? p.name : ''), q = Object.assign(b, JSON.parse(JSON.stringify(p)), { settings: Object.assign({}, blank().settings, p.settings), v: PLAN_VERSION });
     if (!Array.isArray(q.floors) || !q.floors.length) q.floors = [newFloor(1, 'Floor 1')];
-    const fl = new Set(q.floors.map(f => f.id)); q.floors.forEach(f => { if (!Array.isArray(f.fnd)) f.fnd = []; });
-    const num = v => typeof v === 'number' && isFinite(v);
-    q.targets = q.targets.filter(t => t && (!t.item || DATA.items[t.item])).map(t => ({ item: t.item, rate: num(t.rate) ? t.rate : 0 }));
-    q.ents = (q.ents || []).filter(e => e && DATA.defs[e.t] && fl.has(e.f) && num(e.x) && num(e.y) && (!e.f2 || fl.has(e.f2)));
-    const ids = new Set(q.ents.map(e => e.id)); q.belts = (q.belts || []).filter(c => c && c.a && c.b && ids.has(c.a[0]) && ids.has(c.b[0]));
+    const fl = new Set(q.floors.map(f => f && f.id)); q.floors.forEach(f => { if (f && !Array.isArray(f.fnd)) f.fnd = []; });
+    // Files and links come from outside, so keep only what the planner understands. A valid plan passes through unchanged.
+    const num = v => typeof v === 'number' && isFinite(v), between = (v, a, b) => num(v) && v >= a && v <= b, item = i => typeof i === 'string' && Object.hasOwn(DATA.items, i), recipe = n => typeof n === 'string' && !!DATA.recipe(n), obj = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {}, has = (o, k) => Object.hasOwn(o, k);
+    const only = (o, tests) => { for (const k of Object.keys(o)) if (!has(tests, k) || !tests[k](o[k])) delete o[k]; return o; }, yes = () => true;
+    q.targets = q.targets.filter(t => t && (!t.item || item(t.item))).map(t => ({ item: t.item, rate: num(t.rate) ? t.rate : 0 }));
+    q.choices = obj(q.choices); for (const k of Object.keys(q.choices)) if (!item(k) || !recipe(q.choices[k])) delete q.choices[k];
+    q.steps = obj(q.steps); for (const k of Object.keys(q.steps)) if (!recipe(k)) delete q.steps[k]; else only(q.steps[k] = obj(q.steps[k]), { clock: v => between(v, 0, 250), sloops: v => between(v, 0, 8), match: v => typeof v === 'boolean', floor: v => fl.has(v) });
+    q.have = obj(q.have); for (const k of Object.keys(q.have)) if (!item(k) || !between(q.have[k], 0, 1e9)) delete q.have[k];
+    const st = q.settings, d = blank().settings; for (const [k, test] of Object.entries({ bestBelt: v => between(v, 1, BELTS.length - 1), bestPipe: v => between(v, 1, PIPES.length - 1), shards: v => between(v, 0, 1e6), miner: v => !!DATA.defs[v], purity: v => between(v, 0, 2) })) if (!test(st[k])) st[k] = d[k]; only(st, { bestBelt: yes, bestPipe: yes, shards: yes, miner: yes, purity: yes, autoBelts: v => typeof v === 'boolean' });
+    q.floors = q.floors.filter(f => f && num(f.id)); q.floors.forEach(f => { only(f, { id: num, name: v => typeof v === 'string', height: v => between(v, 1, 200), fnd: Array.isArray }); f.name = (f.name || 'Floor').slice(0, 40); f.height = f.height || CONFIG.planner.floorHeight; f.fnd = f.fnd.filter(r => Array.isArray(r) && r.length === 3 && r.every(v => between(v, -1e4, 1e4)) && r[2] >= r[1] && r[2] - r[1] < 2000); });
+    if (!q.floors.length) { q.floors = [newFloor(1, 'Floor 1')]; }
+    const rule = r => ['any', 'none', 'undefined', 'overflow'].includes(r) || item(r), whole = v => Number.isInteger(v), fields = { id: whole, t: yes, f: yes, x: yes, y: yes, r: v => whole(v) && between(v, 0, 3), r2: v => whole(v) && between(v, 0, 3), f2: v => fl.has(v), rec: recipe, clock: v => between(v, 1, 250), sl: v => whole(v) && between(v, 0, 8), item, rate: v => between(v, 0, 1e7), mode: v => v === 'in' || v === 'out', purity: v => whole(v) && between(v, 0, 2), fuel: item, mk: v => whole(v) && between(v, 0, 6), rules: v => Array.isArray(v) && v.length === 3 && v.every(l => Array.isArray(l) && l.length && l.length <= 32 && l.every(rule)), pr: v => whole(v) && between(v, 0, 2), boost: yes };
+    const ids = new Set(); q.ents = (Array.isArray(q.ents) ? q.ents : []).filter(e => { if (!e || typeof e.t !== 'string' || !has(DATA.defs, e.t) || !fl.has(e.f) || !between(e.x, -1e5, 1e5) || !between(e.y, -1e5, 1e5) || !whole(e.id) || ids.has(e.id) || (DATA.defs[e.t].kind === 'lift' && (!fl.has(e.f2) || e.f2 === e.f))) return false; only(e, fields); e.r = e.r || 0; if (e.rec && DATA.recipe(e.rec).machine !== e.t) delete e.rec; ids.add(e.id); return true; });
+    const by = new Map(q.ents.map(e => [e.id, e])), end = v => Array.isArray(v) && by.has(v[0]) && whole(v[1]) && v[1] >= 0 && v[1] < (DATA.defs[by.get(v[0]).t].kind === 'lift' ? 2 : DATA.defs[by.get(v[0]).t].ports.length);
+    q.belts = (Array.isArray(q.belts) ? q.belts : []).filter(c => c && whole(c.id) && fl.has(c.f) && (c.k === 'belt' || c.k === 'pipe') && end(c.a) && end(c.b)); q.belts.forEach(c => { only(c, { id: yes, k: yes, f: yes, a: yes, b: yes, mk: v => whole(v) && between(v, 0, 6), w: v => Array.isArray(v) && v.length < 200 && v.every(p => Array.isArray(p) && p.length === 2 && p.every(n => between(n, -1e5, 1e5))) }); c.mk = Math.min(c.mk || 0, c.k === 'pipe' ? 2 : 6); });
     q.name = String(q.name || 'Factory').slice(0, 80); q.id = String(q.id).replace(/[^\w-]/g, '') || uid();
     q.nid = Math.max(q.nid || 2, ...q.floors.map(f => f.id + 1), ...q.ents.map(e => e.id + 1), ...q.belts.map(c => c.id + 1), 2);
     return q;
@@ -70,6 +80,7 @@ const State = (() => {
     touch() { if (S.readOnly) return; if (S.example) { S.example = false; } Store.prefs({ last: S.plan.id }); dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(S.save, 400); },
     async save() { if (!dirty) return; dirty = false; clearTimeout(saveTimer); try { await Store.put(S.plan); S.saveFailed = false; } catch { if (!S.saveFailed) UI.toast('Browser storage is full. Use "Back up all plans" in My factories, then delete old plans.', 'bad'); S.saveFailed = true; dirty = true; } S.emit('saved'); },
     flush() { if (dirty && S.plan) { dirty = false; clearTimeout(saveTimer); Store.putNow(S.plan); } },
+    discard() { dirty = false; clearTimeout(saveTimer); },
     copy(plan, name) { const t = new Date().toISOString(); return Object.assign(JSON.parse(JSON.stringify(plan)), { id: uid(), name: name || plan.name + ' copy', created: t, changed: t }); }
   };
   return S;

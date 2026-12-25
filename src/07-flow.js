@@ -46,9 +46,10 @@ const Flow = (() => {
     const order = [], seen = new Set(), visit = s => { const st = [[s, 0]]; seen.add(s); while (st.length) { const t = st[st.length - 1], g = t[0].outs[t[1]++]; if (!g) { order.push(t[0]); st.pop(); } else if (!seen.has(g.z)) { seen.add(g.z); st.push([g.z, 0]); } } };
     for (const n of nodes.values()) if (!n.ins.length && !seen.has(n)) visit(n); for (const n of nodes.values()) if (!seen.has(n)) visit(n); order.reverse();
     let change = 0, damp = 1;
-    const setAll = (g, key, raw, vals) => { g[raw] = vals; let s = 0; for (const [, v] of vals) s += v; const f = s > g.cap ? g.cap / s : 1; for (const i of g.items) { const v = (vals.get(i) || 0) * f, o = g[key].get(i) || 0, x = o + (v - o) * damp; if (Math.abs(x - o) > change) change = Math.abs(x - o); g[key].set(i, x); } };
+    const setAll = (g, key, raw, vals) => { g[raw] = vals; let s = 0; for (const [, v] of vals) s += v; const c = room(g), f = s > c ? c / s : 1; for (const i of g.items) { const v = (vals.get(i) || 0) * f, o = g[key].get(i) || 0, x = o + (v - o) * damp; if (Math.abs(x - o) > change) change = Math.abs(x - o); g[key].set(i, x); } };
     const got = (n, i) => { let s = 0; for (const g of n.ins) s += g.O.get(i) || 0; return s; }, takes = (n, i) => { let s = 0; for (const g of n.outs) s += g.L.get(i) || 0; return s; };
-    let coupled = false; // first settle with every machine at full speed, then let shortages and backing up spread
+    let coupled = false, open = true; const room = g => open ? INF : g.cap, liftRoom = n => open ? INF : liftCap(n);
+    // // first settle with every machine at full speed, then let shortages and backing up spread
     const inRatio = (n, skip) => { let u = 1; if (!coupled) return u; for (const [i, r] of n.job.use) if (i !== skip) u = Math.min(u, got(n, i) / r); return whole(u); }, outRatio = (n, skip) => { let u = 1; if (!coupled) return u; for (const [i, r] of n.job.make) if (i !== skip) u = Math.min(u, takes(n, i) / r); return whole(u); };
 
     function forward(n) {
@@ -59,7 +60,7 @@ const Flow = (() => {
         const all = new Set(n.outs.flatMap(g => [...g.items]));
         for (const i of all) {
           let t = passes.has(n.kind) ? got(n, i) : 0; if (n.kind === 'extractor' && i === extractItem(n.e)) t += extractRate(n.e); else if (n.src && i === n.e.item) t += n.e.rate > 0 ? n.e.rate : n.outs.reduce((s, g) => s + g.cap, 0);
-          if (n.kind === 'lift') t = Math.min(t, liftCap(n)); if (n.kind === 'valve' && n.e.rate > 0) t = Math.min(t, n.e.rate);
+          if (n.kind === 'lift') t = Math.min(t, liftRoom(n)); if (n.kind === 'valve' && n.e.rate > 0) t = Math.min(t, n.e.rate);
           const [m, o] = lanes(n, i); spread(i, t, m, o);
         }
       }
@@ -68,18 +69,21 @@ const Flow = (() => {
     function backward(n) {
       if (!n.ins.length) return; const res = new Map(n.ins.map(g => [g, new Map()])), all = new Set(n.ins.flatMap(g => [...g.items]));
       for (const i of all) {
-        const from = n.ins.filter(g => g.items.has(i)); let room;
-        if (n.job) room = n.job.use.has(i) ? n.job.use.get(i) * Math.min(1, inRatio(n, i), outRatio(n)) : 0;
-        else if (n.kind === 'exit' || n.kind === 'sink' || n.kind === 'station' || (n.kind === 'store' && !n.outs.length)) room = INF;
-        else if (!passes.has(n.kind)) room = 0;
-        else { const [m, o] = lanes(n, i); room = [...m, ...o].reduce((s, g) => s + (g.L.get(i) || 0), 0); if (n.kind === 'lift') room = Math.min(room, liftCap(n)); if (n.kind === 'valve' && n.e.rate > 0) room = Math.min(room, n.e.rate); if (n.kind === 'store' && n.src && n.e.item === i) room = Math.min(room, INF); }
+        const from = n.ins.filter(g => g.items.has(i)); let space;
+        if (n.job) space = n.job.use.has(i) ? n.job.use.get(i) * Math.min(1, inRatio(n, i), outRatio(n)) : 0;
+        else if (n.kind === 'exit' || n.kind === 'sink' || n.kind === 'station' || (n.kind === 'store' && !n.outs.length)) space = INF;
+        else if (!passes.has(n.kind)) space = 0;
+        else { const [m, o] = lanes(n, i); space = [...m, ...o].reduce((s, g) => s + (g.L.get(i) || 0), 0); if (n.kind === 'lift') space = Math.min(space, liftRoom(n)); if (n.kind === 'valve' && n.e.rate > 0) space = Math.min(space, n.e.rate); }
         const first = n.kind === 'priority' ? from.find(g => g.pz === (n.e.pr || 0)) : null;
-        for (const g of from) { const others = from.filter(h => h !== g).map(h => h.O.get(i) || 0); res.get(g).set(i, room >= INF ? g.cap : first ? (g === first ? room : share(Math.max(0, room - (first.O.get(i) || 0)), from.filter(h => h !== g && h !== first).map(h => h.O.get(i) || 0))) : share(room, others)); }
+        for (const g of from) { const others = from.filter(h => h !== g).map(h => h.O.get(i) || 0); res.get(g).set(i, space >= INF ? room(g) : first ? (g === first ? space : share(Math.max(0, space - (first.O.get(i) || 0)), from.filter(h => h !== g && h !== first).map(h => h.O.get(i) || 0))) : share(space, others)); }
       }
       for (const [g, v] of res) setAll(g, 'L', 'want', v);
     }
-    for (const g of edges) for (const i of g.items) g.L.set(i, 0); for (let k = 0; k < 2; k++) for (let j = order.length - 1; j >= 0; j--) backward(order[j]);
-    let pass = 0; for (; pass < 600; pass++) { change = 0; for (const n of order) forward(n); for (let j = order.length - 1; j >= 0; j--) backward(order[j]); if (change < 1e-6 || (!coupled && pass === 100)) { if (coupled) break; coupled = true; for (const g of edges) { let w = 0; for (const i of g.items) w += Math.min(g.raw.get(i) || 0, g.want.get(i) || 0); g.full = w; } } if (pass === 250) damp = .5; if (pass === 420) damp = .2; }
+    const begin = () => { for (const g of edges) for (const i of g.items) { g.O.set(i, room(g)); g.L.set(i, 0); } for (let k = 0; k < 2; k++) for (let j = order.length - 1; j >= 0; j--) backward(order[j]); };
+    // First without any belt limits, to see what every belt should carry. Then again with them.
+    begin(); for (let k = 0; k < 100; k++) { change = 0; for (const n of order) forward(n); for (let j = order.length - 1; j >= 0; j--) backward(order[j]); if (change < 1e-6) break; }
+    for (const g of edges) { g.full = 0; for (const i of g.items) g.full += Math.min(g.O.get(i) || 0, g.L.get(i) || 0); } open = false; begin();
+    let pass = 0; for (; pass < 600; pass++) { change = 0; for (const n of order) forward(n); for (let j = order.length - 1; j >= 0; j--) backward(order[j]); if (change < 1e-6 || (!coupled && pass === 100)) { if (coupled) break; coupled = true; } if (pass === 250) damp = .5; if (pass === 420) damp = .2; }
 
     coupled = true;
 
@@ -114,7 +118,7 @@ const Flow = (() => {
       else {
         const inn = new Map(), ot = new Map(); for (const g of n.ins) for (const i of g.items) add(inn, i, Math.min(g.O.get(i), g.L.get(i))); for (const g of n.outs) for (const i of g.items) add(ot, i, Math.min(g.O.get(i), g.L.get(i)));
         const flow = n.kind === 'entry' || (n.src && !n.ins.length) ? ot : inn; r.items = [...flow].filter(x => x[1] > 1e-3); r.rate = sum(flow); r.u = r.rate > 1e-3 ? 1 : 0;
-        if (n.kind === 'lift') { const k = n.d.k, caps = k === 'pipe' ? PIPES : BELTS, find = k === 'pipe' ? Solver.pipeFor : Solver.beltFor, cap = liftCap(n); r.mark = e.mk || find(r.rate) || 1; r.cap = caps[r.mark]; const w = n.ins.reduce((s, g) => s + [...g.items].reduce((q, i) => q + (g.raw.get(i) || 0), 0), 0), down = n.outs.reduce((s, g) => s + [...g.items].reduce((q, i) => q + (g.want.get(i) || 0), 0), 0), v = Math.min(w, down); if (v > cap * (1 + TOL)) { r.state = 'slow'; r.need = find(v); prob('bad', e.f, { ids: [e.id], liftUp: r.need, text: `This ${k === 'pipe' ? 'riser' : 'lift'} is too slow. ${r.need ? `Upgrade to Mk.${r.need}.` : 'Add a second one.'}` }); } }
+        if (n.kind === 'lift') { const k = n.d.k, caps = k === 'pipe' ? PIPES : BELTS, find = k === 'pipe' ? Solver.pipeFor : Solver.beltFor, cap = liftCap(n); r.mark = e.mk || find(r.rate) || 1; r.cap = caps[r.mark]; const w = n.ins.reduce((s, g) => s + [...g.items].reduce((q, i) => q + (g.raw.get(i) || 0), 0), 0), down = n.outs.reduce((s, g) => s + [...g.items].reduce((q, i) => q + (g.want.get(i) || 0), 0), 0), v = Math.max(Math.min(w, down), n.ins.reduce((s, g) => s + g.full, 0)); if (v > cap * (1 + TOL)) { r.state = 'slow'; r.need = find(v); prob('bad', e.f, { ids: [e.id], liftUp: r.need, text: `This ${k === 'pipe' ? 'riser' : 'lift'} is too slow. ${r.need ? `Upgrade to Mk.${r.need}.` : 'Add a second one.'}` }); } }
         if ((n.kind === 'entry' || n.kind === 'station') && !e.item && n.kind === 'entry') { r.state = 'idle'; r.text = 'Choose what comes in here.'; prob('warn', e.f, { ids: [e.id], text: `${e.t}: choose what comes in here.` }); }
       }
       if (n.kind === 'machine' && n.job) { const pw = Solver.machinePower(DATA.recipe(e.rec), e.clock || 100, e.sl); out.power += pw.avg; out.maxPower += pw.max; r.power = pw; }

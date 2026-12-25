@@ -271,6 +271,38 @@ dl{display:grid;grid-template-columns:1fr auto;gap:3px 8px;margin:6px 0}dt{color
 .under{display:none}
 @media(max-width:1080px){.totals,.edge.r{display:none}.under{display:block;padding:12px}.under .panel{columns:2 240px}}
 @media(max-width:760px){.work{height:78dvh}.mid{flex-direction:column}.left{order:2;width:100%;max-height:34%}.edge.l{display:none}.hide-s{display:none}.tbar .btn span{display:none}.tbar .btn.sq:has(span){padding:4px}.under .panel{columns:1}}
+
+/* Build cost and My factories */
+.costs{max-width:1240px;margin:0 auto;padding:18px 16px 30px;display:grid;gap:14px}
+.costs h1{margin:0}.costs .empty{display:grid;gap:12px;justify-items:start}
+.cost-grid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;align-items:start}
+.tbl th,.tbl td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.tbl th{font-size:13px;color:var(--muted);font-weight:600}.tbl .r{text-align:right}.tbl tr:last-child td{border-bottom:0}
+.tbl .in.sm{width:84px;min-height:30px;padding:3px 8px}.scroll-x{overflow-x:auto}.okt{color:var(--ok)}
+.lib{list-style:none;padding:0;margin:0}.lib li{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:11px 2px;border-bottom:1px solid var(--line)}.lib li>.grow{min-width:220px}
+.opt.two{grid-template-columns:1fr}
+@media(max-width:860px){.cost-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.tbl th,.tbl td{padding:6px 4px}.tbl .in.sm{width:64px}}
+
+/* Printing: only the print layout, black on white */
+#print{display:none}
+@page{size:landscape;margin:10mm}
+@media print{
+  :root,html,body{background:#fff!important;color:#000!important;color-scheme:light!important}
+  body>*:not(#print){display:none!important}
+  #print{display:block!important;font:10.5pt/1.35 Barlow,sans-serif;color:#000}
+  #print *{color:inherit;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #print h1{font:600 17pt/1.1 "Barlow Condensed",sans-serif;margin:0}#print h2{font:600 13pt/1.2 "Barlow Condensed",sans-serif;margin:5mm 0 1mm;break-after:avoid}
+  #print p{margin:.4mm 0}#print header{display:flex;justify-content:space-between;gap:6mm;align-items:flex-start}
+  #print .sheet{break-before:page;break-inside:avoid;height:185mm;overflow:hidden}#print .sheet header{height:19mm;font-size:9pt}
+  #print .key b{margin-left:2mm;border:.2mm solid #000;padding:0 .8mm}
+  #print svg{display:block;font-family:Barlow,sans-serif}#print .plan{overflow:visible}#print .ov{flex:none}
+  #print .halo{paint-order:stroke;stroke:#fff;stroke-width:.35;stroke-linejoin:round}
+  #print .facts{display:flex;gap:9mm;border:solid #000;border-width:.3mm 0;padding:2mm 0;margin:3mm 0}#print .facts b{font-size:14pt}
+  #print .two{display:grid;grid-template-columns:1fr 1fr;gap:8mm}#print .two h2{margin-top:1mm}
+  #print table{width:100%;border-collapse:collapse}#print th,#print td{border-bottom:.15mm solid #999;padding:.7mm 2mm;text-align:left}#print .r{text-align:right}#print tr{break-inside:avoid}#print .tick td:first-child{width:6mm;padding-right:0}
+  #print .box{display:inline-block;width:3.4mm;height:3.4mm;border:.3mm solid #000;vertical-align:-.5mm}
+}
 </style>
 </head>
 <body>
@@ -997,13 +1029,23 @@ const State = (() => {
   function migrate(p) {
     if (!p || typeof p !== 'object' || !Array.isArray(p.targets)) throw Error('This is not a saved factory.');
     if (p.v > PLAN_VERSION) throw Error('This factory was saved by a newer version of the planner. Reload the page and try again.');
-    const b = blank(p.name), q = Object.assign(b, p, { settings: Object.assign(b.settings, p.settings), v: PLAN_VERSION });
+    const b = blank(typeof p.name === 'string' ? p.name : ''), q = Object.assign(b, JSON.parse(JSON.stringify(p)), { settings: Object.assign({}, blank().settings, p.settings), v: PLAN_VERSION });
     if (!Array.isArray(q.floors) || !q.floors.length) q.floors = [newFloor(1, 'Floor 1')];
-    const fl = new Set(q.floors.map(f => f.id)); q.floors.forEach(f => { if (!Array.isArray(f.fnd)) f.fnd = []; });
-    const num = v => typeof v === 'number' && isFinite(v);
-    q.targets = q.targets.filter(t => t && (!t.item || DATA.items[t.item])).map(t => ({ item: t.item, rate: num(t.rate) ? t.rate : 0 }));
-    q.ents = (q.ents || []).filter(e => e && DATA.defs[e.t] && fl.has(e.f) && num(e.x) && num(e.y) && (!e.f2 || fl.has(e.f2)));
-    const ids = new Set(q.ents.map(e => e.id)); q.belts = (q.belts || []).filter(c => c && c.a && c.b && ids.has(c.a[0]) && ids.has(c.b[0]));
+    const fl = new Set(q.floors.map(f => f && f.id)); q.floors.forEach(f => { if (f && !Array.isArray(f.fnd)) f.fnd = []; });
+    // Files and links come from outside, so keep only what the planner understands. A valid plan passes through unchanged.
+    const num = v => typeof v === 'number' && isFinite(v), between = (v, a, b) => num(v) && v >= a && v <= b, item = i => typeof i === 'string' && Object.hasOwn(DATA.items, i), recipe = n => typeof n === 'string' && !!DATA.recipe(n), obj = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {}, has = (o, k) => Object.hasOwn(o, k);
+    const only = (o, tests) => { for (const k of Object.keys(o)) if (!has(tests, k) || !tests[k](o[k])) delete o[k]; return o; }, yes = () => true;
+    q.targets = q.targets.filter(t => t && (!t.item || item(t.item))).map(t => ({ item: t.item, rate: num(t.rate) ? t.rate : 0 }));
+    q.choices = obj(q.choices); for (const k of Object.keys(q.choices)) if (!item(k) || !recipe(q.choices[k])) delete q.choices[k];
+    q.steps = obj(q.steps); for (const k of Object.keys(q.steps)) if (!recipe(k)) delete q.steps[k]; else only(q.steps[k] = obj(q.steps[k]), { clock: v => between(v, 0, 250), sloops: v => between(v, 0, 8), match: v => typeof v === 'boolean', floor: v => fl.has(v) });
+    q.have = obj(q.have); for (const k of Object.keys(q.have)) if (!item(k) || !between(q.have[k], 0, 1e9)) delete q.have[k];
+    const st = q.settings, d = blank().settings; for (const [k, test] of Object.entries({ bestBelt: v => between(v, 1, BELTS.length - 1), bestPipe: v => between(v, 1, PIPES.length - 1), shards: v => between(v, 0, 1e6), miner: v => !!DATA.defs[v], purity: v => between(v, 0, 2) })) if (!test(st[k])) st[k] = d[k]; only(st, { bestBelt: yes, bestPipe: yes, shards: yes, miner: yes, purity: yes, autoBelts: v => typeof v === 'boolean' });
+    q.floors = q.floors.filter(f => f && num(f.id)); q.floors.forEach(f => { only(f, { id: num, name: v => typeof v === 'string', height: v => between(v, 1, 200), fnd: Array.isArray }); f.name = (f.name || 'Floor').slice(0, 40); f.height = f.height || CONFIG.planner.floorHeight; f.fnd = f.fnd.filter(r => Array.isArray(r) && r.length === 3 && r.every(v => between(v, -1e4, 1e4)) && r[2] >= r[1] && r[2] - r[1] < 2000); });
+    if (!q.floors.length) { q.floors = [newFloor(1, 'Floor 1')]; }
+    const rule = r => ['any', 'none', 'undefined', 'overflow'].includes(r) || item(r), whole = v => Number.isInteger(v), fields = { id: whole, t: yes, f: yes, x: yes, y: yes, r: v => whole(v) && between(v, 0, 3), r2: v => whole(v) && between(v, 0, 3), f2: v => fl.has(v), rec: recipe, clock: v => between(v, 1, 250), sl: v => whole(v) && between(v, 0, 8), item, rate: v => between(v, 0, 1e7), mode: v => v === 'in' || v === 'out', purity: v => whole(v) && between(v, 0, 2), fuel: item, mk: v => whole(v) && between(v, 0, 6), rules: v => Array.isArray(v) && v.length === 3 && v.every(l => Array.isArray(l) && l.length && l.length <= 32 && l.every(rule)), pr: v => whole(v) && between(v, 0, 2), boost: yes };
+    const ids = new Set(); q.ents = (Array.isArray(q.ents) ? q.ents : []).filter(e => { if (!e || typeof e.t !== 'string' || !has(DATA.defs, e.t) || !fl.has(e.f) || !between(e.x, -1e5, 1e5) || !between(e.y, -1e5, 1e5) || !whole(e.id) || ids.has(e.id) || (DATA.defs[e.t].kind === 'lift' && (!fl.has(e.f2) || e.f2 === e.f))) return false; only(e, fields); e.r = e.r || 0; if (e.rec && DATA.recipe(e.rec).machine !== e.t) delete e.rec; ids.add(e.id); return true; });
+    const by = new Map(q.ents.map(e => [e.id, e])), end = v => Array.isArray(v) && by.has(v[0]) && whole(v[1]) && v[1] >= 0 && v[1] < (DATA.defs[by.get(v[0]).t].kind === 'lift' ? 2 : DATA.defs[by.get(v[0]).t].ports.length);
+    q.belts = (Array.isArray(q.belts) ? q.belts : []).filter(c => c && whole(c.id) && fl.has(c.f) && (c.k === 'belt' || c.k === 'pipe') && end(c.a) && end(c.b)); q.belts.forEach(c => { only(c, { id: yes, k: yes, f: yes, a: yes, b: yes, mk: v => whole(v) && between(v, 0, 6), w: v => Array.isArray(v) && v.length < 200 && v.every(p => Array.isArray(p) && p.length === 2 && p.every(n => between(n, -1e5, 1e5))) }); c.mk = Math.min(c.mk || 0, c.k === 'pipe' ? 2 : 6); });
     q.name = String(q.name || 'Factory').slice(0, 80); q.id = String(q.id).replace(/[^\w-]/g, '') || uid();
     q.nid = Math.max(q.nid || 2, ...q.floors.map(f => f.id + 1), ...q.ents.map(e => e.id + 1), ...q.belts.map(c => c.id + 1), 2);
     return q;
@@ -1037,6 +1079,7 @@ const State = (() => {
     touch() { if (S.readOnly) return; if (S.example) { S.example = false; } Store.prefs({ last: S.plan.id }); dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(S.save, 400); },
     async save() { if (!dirty) return; dirty = false; clearTimeout(saveTimer); try { await Store.put(S.plan); S.saveFailed = false; } catch { if (!S.saveFailed) UI.toast('Browser storage is full. Use "Back up all plans" in My factories, then delete old plans.', 'bad'); S.saveFailed = true; dirty = true; } S.emit('saved'); },
     flush() { if (dirty && S.plan) { dirty = false; clearTimeout(saveTimer); Store.putNow(S.plan); } },
+    discard() { dirty = false; clearTimeout(saveTimer); },
     copy(plan, name) { const t = new Date().toISOString(); return Object.assign(JSON.parse(JSON.stringify(plan)), { id: uid(), name: name || plan.name + ' copy', created: t, changed: t }); }
   };
   return S;
@@ -1827,7 +1870,7 @@ const Render = (() => {
       if (item && spot && z >= 1.6) { const [lx, ly, s] = spot, [px, py] = e.r === 0 ? [lx, ly] : e.r === 1 ? [d.l - ly, lx] : e.r === 2 ? [d.w - lx, d.l - ly] : [ly, d.w - lx], q = Math.max(Math.min(12, w * .8, h * .8), s * z), x = X(e.x + px), y = Y(e.y + py); if (d.kind === 'machine' || d.kind === 'generator') { c.beginPath(); c.arc(x, y, q * .66, 0, 7); c.fillStyle = 'rgba(23,25,29,.72)'; c.fill(); } c.drawImage(Icon.sprite(item, q * (o.k || dpr)), x - q / 2, y - q / 2, q, q); }
       const sym = Art.symbol(e.t); if (sym && z >= 6) { const q = Math.min(1.9 * z, 40), x = X(r.x + .5), y = Y(r.y + r.h) - q - .5 * z; c.save(); c.translate(x, y); c.fillStyle = 'rgba(23,25,29,.8)'; c.beginPath(); c.roundRect(0, 0, q, q, q * .14); c.fill(); c.scale(q / 10, q / 10); c.strokeStyle = '#f1efea'; c.lineWidth = .9; c.lineCap = c.lineJoin = 'round'; c.stroke(new Path2D(sym)); c.restore(); }
       if (z >= 6.5 && d.group !== 'Belts' && d.group !== 'Pipes' && w > 34) { const lines = [e.t.replace(/ (Entry|Exit)$/, ' $1')]; if (e.rec && z >= 9 && e.rec !== e.t) lines.push(e.rec); if (e.clock && e.clock !== 100) lines.push(UI.fmt(e.clock, 2) + '%'); if ((d.kind === 'entry' || d.kind === 'exit') && f.rate) { lines.length = 0; lines.push(`${UI.fmt(f.rate, 1)}/min`); } const fs = Math.max(10, Math.min(15, z * 1.05)); lines.forEach((t, i) => tag(c, X(r.x + r.w / 2), Y(r.y + r.h) - (lines.length - 1 - i) * (fs + 3) - fs * .5 - (d.kind === 'entry' || d.kind === 'exit' ? -fs : 0), t, fs, Math.max(w + 18, 60))); }
-      if (!o.plain && ['short', 'blocked', 'idle'].includes(f.state) && (d.kind === 'machine' || f.text)) { badge(c, X(r.x + r.w) - 4, Y(r.y) + 4, f.state); if (z >= 5) tag(c, X(r.x + r.w / 2), Y(r.y) + 9, f.state === 'short' ? 'Short of input' : f.state === 'idle' ? 'Not set up' : 'Backed up', 12, 200, f.state === 'blocked' ? css('bad') : css('warn'), '#1E2126'); }
+      if (!o.plain && ['short', 'blocked', 'idle'].includes(f.state) && (d.kind === 'machine' || f.text)) { if (z < 5) badge(c, X(r.x + r.w) - 4, Y(r.y) + 4, f.state); else tag(c, X(r.x + r.w / 2), Y(r.y) - 11, f.state === 'short' ? '! Short of input' : f.state === 'idle' ? '! Not set up' : '× Backed up', 12, 200, f.state === 'blocked' ? css('bad') : css('warn'), '#1E2126'); }
     }
   }
   function tag(c, x, y, t, fs, max = 160, bg = 'rgba(23,25,29,.82)', fg = '#F1EFEA') { c.font = `600 ${fs}px Barlow, sans-serif`; let w = c.measureText(t).width; if (w > max - 8) { while (t.length > 3 && c.measureText(t + '…').width > max - 8) t = t.slice(0, -1); t += '…'; w = c.measureText(t).width; } c.fillStyle = bg; c.fillRect(x - w / 2 - 4, y - fs * .62, w + 8, fs * 1.28); c.fillStyle = fg; c.fillText(t, x, y + .5); }
@@ -2201,9 +2244,10 @@ const Flow = (() => {
     const order = [], seen = new Set(), visit = s => { const st = [[s, 0]]; seen.add(s); while (st.length) { const t = st[st.length - 1], g = t[0].outs[t[1]++]; if (!g) { order.push(t[0]); st.pop(); } else if (!seen.has(g.z)) { seen.add(g.z); st.push([g.z, 0]); } } };
     for (const n of nodes.values()) if (!n.ins.length && !seen.has(n)) visit(n); for (const n of nodes.values()) if (!seen.has(n)) visit(n); order.reverse();
     let change = 0, damp = 1;
-    const setAll = (g, key, raw, vals) => { g[raw] = vals; let s = 0; for (const [, v] of vals) s += v; const f = s > g.cap ? g.cap / s : 1; for (const i of g.items) { const v = (vals.get(i) || 0) * f, o = g[key].get(i) || 0, x = o + (v - o) * damp; if (Math.abs(x - o) > change) change = Math.abs(x - o); g[key].set(i, x); } };
+    const setAll = (g, key, raw, vals) => { g[raw] = vals; let s = 0; for (const [, v] of vals) s += v; const c = room(g), f = s > c ? c / s : 1; for (const i of g.items) { const v = (vals.get(i) || 0) * f, o = g[key].get(i) || 0, x = o + (v - o) * damp; if (Math.abs(x - o) > change) change = Math.abs(x - o); g[key].set(i, x); } };
     const got = (n, i) => { let s = 0; for (const g of n.ins) s += g.O.get(i) || 0; return s; }, takes = (n, i) => { let s = 0; for (const g of n.outs) s += g.L.get(i) || 0; return s; };
-    let coupled = false; // first settle with every machine at full speed, then let shortages and backing up spread
+    let coupled = false, open = true; const room = g => open ? INF : g.cap, liftRoom = n => open ? INF : liftCap(n);
+    // // first settle with every machine at full speed, then let shortages and backing up spread
     const inRatio = (n, skip) => { let u = 1; if (!coupled) return u; for (const [i, r] of n.job.use) if (i !== skip) u = Math.min(u, got(n, i) / r); return whole(u); }, outRatio = (n, skip) => { let u = 1; if (!coupled) return u; for (const [i, r] of n.job.make) if (i !== skip) u = Math.min(u, takes(n, i) / r); return whole(u); };
 
     function forward(n) {
@@ -2214,7 +2258,7 @@ const Flow = (() => {
         const all = new Set(n.outs.flatMap(g => [...g.items]));
         for (const i of all) {
           let t = passes.has(n.kind) ? got(n, i) : 0; if (n.kind === 'extractor' && i === extractItem(n.e)) t += extractRate(n.e); else if (n.src && i === n.e.item) t += n.e.rate > 0 ? n.e.rate : n.outs.reduce((s, g) => s + g.cap, 0);
-          if (n.kind === 'lift') t = Math.min(t, liftCap(n)); if (n.kind === 'valve' && n.e.rate > 0) t = Math.min(t, n.e.rate);
+          if (n.kind === 'lift') t = Math.min(t, liftRoom(n)); if (n.kind === 'valve' && n.e.rate > 0) t = Math.min(t, n.e.rate);
           const [m, o] = lanes(n, i); spread(i, t, m, o);
         }
       }
@@ -2223,18 +2267,21 @@ const Flow = (() => {
     function backward(n) {
       if (!n.ins.length) return; const res = new Map(n.ins.map(g => [g, new Map()])), all = new Set(n.ins.flatMap(g => [...g.items]));
       for (const i of all) {
-        const from = n.ins.filter(g => g.items.has(i)); let room;
-        if (n.job) room = n.job.use.has(i) ? n.job.use.get(i) * Math.min(1, inRatio(n, i), outRatio(n)) : 0;
-        else if (n.kind === 'exit' || n.kind === 'sink' || n.kind === 'station' || (n.kind === 'store' && !n.outs.length)) room = INF;
-        else if (!passes.has(n.kind)) room = 0;
-        else { const [m, o] = lanes(n, i); room = [...m, ...o].reduce((s, g) => s + (g.L.get(i) || 0), 0); if (n.kind === 'lift') room = Math.min(room, liftCap(n)); if (n.kind === 'valve' && n.e.rate > 0) room = Math.min(room, n.e.rate); if (n.kind === 'store' && n.src && n.e.item === i) room = Math.min(room, INF); }
+        const from = n.ins.filter(g => g.items.has(i)); let space;
+        if (n.job) space = n.job.use.has(i) ? n.job.use.get(i) * Math.min(1, inRatio(n, i), outRatio(n)) : 0;
+        else if (n.kind === 'exit' || n.kind === 'sink' || n.kind === 'station' || (n.kind === 'store' && !n.outs.length)) space = INF;
+        else if (!passes.has(n.kind)) space = 0;
+        else { const [m, o] = lanes(n, i); space = [...m, ...o].reduce((s, g) => s + (g.L.get(i) || 0), 0); if (n.kind === 'lift') space = Math.min(space, liftRoom(n)); if (n.kind === 'valve' && n.e.rate > 0) space = Math.min(space, n.e.rate); }
         const first = n.kind === 'priority' ? from.find(g => g.pz === (n.e.pr || 0)) : null;
-        for (const g of from) { const others = from.filter(h => h !== g).map(h => h.O.get(i) || 0); res.get(g).set(i, room >= INF ? g.cap : first ? (g === first ? room : share(Math.max(0, room - (first.O.get(i) || 0)), from.filter(h => h !== g && h !== first).map(h => h.O.get(i) || 0))) : share(room, others)); }
+        for (const g of from) { const others = from.filter(h => h !== g).map(h => h.O.get(i) || 0); res.get(g).set(i, space >= INF ? room(g) : first ? (g === first ? space : share(Math.max(0, space - (first.O.get(i) || 0)), from.filter(h => h !== g && h !== first).map(h => h.O.get(i) || 0))) : share(space, others)); }
       }
       for (const [g, v] of res) setAll(g, 'L', 'want', v);
     }
-    for (const g of edges) for (const i of g.items) g.L.set(i, 0); for (let k = 0; k < 2; k++) for (let j = order.length - 1; j >= 0; j--) backward(order[j]);
-    let pass = 0; for (; pass < 600; pass++) { change = 0; for (const n of order) forward(n); for (let j = order.length - 1; j >= 0; j--) backward(order[j]); if (change < 1e-6 || (!coupled && pass === 100)) { if (coupled) break; coupled = true; for (const g of edges) { let w = 0; for (const i of g.items) w += Math.min(g.raw.get(i) || 0, g.want.get(i) || 0); g.full = w; } } if (pass === 250) damp = .5; if (pass === 420) damp = .2; }
+    const begin = () => { for (const g of edges) for (const i of g.items) { g.O.set(i, room(g)); g.L.set(i, 0); } for (let k = 0; k < 2; k++) for (let j = order.length - 1; j >= 0; j--) backward(order[j]); };
+    // First without any belt limits, to see what every belt should carry. Then again with them.
+    begin(); for (let k = 0; k < 100; k++) { change = 0; for (const n of order) forward(n); for (let j = order.length - 1; j >= 0; j--) backward(order[j]); if (change < 1e-6) break; }
+    for (const g of edges) { g.full = 0; for (const i of g.items) g.full += Math.min(g.O.get(i) || 0, g.L.get(i) || 0); } open = false; begin();
+    let pass = 0; for (; pass < 600; pass++) { change = 0; for (const n of order) forward(n); for (let j = order.length - 1; j >= 0; j--) backward(order[j]); if (change < 1e-6 || (!coupled && pass === 100)) { if (coupled) break; coupled = true; } if (pass === 250) damp = .5; if (pass === 420) damp = .2; }
 
     coupled = true;
 
@@ -2269,7 +2316,7 @@ const Flow = (() => {
       else {
         const inn = new Map(), ot = new Map(); for (const g of n.ins) for (const i of g.items) add(inn, i, Math.min(g.O.get(i), g.L.get(i))); for (const g of n.outs) for (const i of g.items) add(ot, i, Math.min(g.O.get(i), g.L.get(i)));
         const flow = n.kind === 'entry' || (n.src && !n.ins.length) ? ot : inn; r.items = [...flow].filter(x => x[1] > 1e-3); r.rate = sum(flow); r.u = r.rate > 1e-3 ? 1 : 0;
-        if (n.kind === 'lift') { const k = n.d.k, caps = k === 'pipe' ? PIPES : BELTS, find = k === 'pipe' ? Solver.pipeFor : Solver.beltFor, cap = liftCap(n); r.mark = e.mk || find(r.rate) || 1; r.cap = caps[r.mark]; const w = n.ins.reduce((s, g) => s + [...g.items].reduce((q, i) => q + (g.raw.get(i) || 0), 0), 0), down = n.outs.reduce((s, g) => s + [...g.items].reduce((q, i) => q + (g.want.get(i) || 0), 0), 0), v = Math.min(w, down); if (v > cap * (1 + TOL)) { r.state = 'slow'; r.need = find(v); prob('bad', e.f, { ids: [e.id], liftUp: r.need, text: `This ${k === 'pipe' ? 'riser' : 'lift'} is too slow. ${r.need ? `Upgrade to Mk.${r.need}.` : 'Add a second one.'}` }); } }
+        if (n.kind === 'lift') { const k = n.d.k, caps = k === 'pipe' ? PIPES : BELTS, find = k === 'pipe' ? Solver.pipeFor : Solver.beltFor, cap = liftCap(n); r.mark = e.mk || find(r.rate) || 1; r.cap = caps[r.mark]; const w = n.ins.reduce((s, g) => s + [...g.items].reduce((q, i) => q + (g.raw.get(i) || 0), 0), 0), down = n.outs.reduce((s, g) => s + [...g.items].reduce((q, i) => q + (g.want.get(i) || 0), 0), 0), v = Math.max(Math.min(w, down), n.ins.reduce((s, g) => s + g.full, 0)); if (v > cap * (1 + TOL)) { r.state = 'slow'; r.need = find(v); prob('bad', e.f, { ids: [e.id], liftUp: r.need, text: `This ${k === 'pipe' ? 'riser' : 'lift'} is too slow. ${r.need ? `Upgrade to Mk.${r.need}.` : 'Add a second one.'}` }); } }
         if ((n.kind === 'entry' || n.kind === 'station') && !e.item && n.kind === 'entry') { r.state = 'idle'; r.text = 'Choose what comes in here.'; prob('warn', e.f, { ids: [e.id], text: `${e.t}: choose what comes in here.` }); }
       }
       if (n.kind === 'machine' && n.job) { const pw = Solver.machinePower(DATA.recipe(e.rec), e.clock || 100, e.sl); out.power += pw.avg; out.maxPower += pw.max; r.power = pw; }
@@ -2294,6 +2341,172 @@ const Flow = (() => {
 })();
 </script>
 
+<!-- ==================== EXPORT : Build cost list, PDF, image and files ==================== -->
+<script>
+// Build cost list, printing to PDF, pictures, saved plans, files and share links.
+const Costs = (() => {
+  let scope = 'all';
+  const esc = s => UI.esc(s), fmt = (n, d) => UI.fmt(n, d), P = () => State.plan;
+  // Everything placed on one floor, or on all of them, as building -> { n, parts }
+  function tally(floor) {
+    const I = Layout.index(), F = Flow.compute(), rows = new Map(), all = floor === 'all' || floor === undefined;
+    const row = (name, n, parts, unit) => { const r = rows.get(name) || { name, n: 0, unit, parts: new Map() }; r.n += n; for (const [i, a] of parts) r.parts.set(i, (r.parts.get(i) || 0) + a); rows.set(name, r); };
+    const cost = (name, k = 1) => (DATA.costs[name] || []).map(([i, a]) => [i, a * k]);
+    let cells = 0; for (const f of P().floors) if (all || f.id === floor) cells += Layout.stats(f.id).cells; if (cells) row('Foundation', cells, cost('Foundation', cells));
+    let shards = 0, sloops = 0;
+    for (const e of P().ents) {
+      if (!all && e.f !== floor) continue; const d = Layout.def(e);
+      if (d.kind === 'lift') {
+        const h = Layout.rise(e.f, e.f2), pipe = d.k === 'pipe', mark = e.mk || (F.ents.get(e.id) || {}).mark || 1;
+        if (pipe) { const s = Math.ceil(h / 56); row(`Pipe Riser Mk.${mark}`, 1, cost(`Pipeline Mk.${mark}`, s)); } else row(`Conveyor Lift Mk.${mark}`, 1, cost(`Conveyor Belt Mk.${mark}`, Math.ceil(h / 2) * 2));
+        const holes = Math.abs(Layout.fi(e.f) - Layout.fi(e.f2)), hole = pipe ? 'Pipeline Floor Hole' : 'Conveyor Lift Floor Hole'; row(hole, holes, cost(hole, holes)); continue;
+      }
+      if (d.kind === 'entry' || d.kind === 'exit') continue;       // markers, not buildings
+      row(e.t, 1, cost(e.t)); if (e.clock > 100) shards += Solver.shardsFor(e.clock); if (e.sl) sloops += e.sl;
+    }
+    for (const b of P().belts) {
+      if (!all && b.f !== floor) continue; const len = Layout.pathLength(b), mark = (F.belts.get(b.id) || {}).mark || 1;
+      if (b.k === 'pipe') row(`Pipeline Mk.${mark}`, len, cost(`Pipeline Mk.${mark}`, Math.ceil(len / 56 - 1e-9)), 'm'); else row(`Conveyor Belt Mk.${mark}`, len, cost(`Conveyor Belt Mk.${mark}`, Math.ceil(len / 2 - 1e-9)), 'm');
+    }
+    if (shards) row('Power Shards in machines', shards, [['Power Shard', shards]]); if (sloops) row('Somersloops in machines', sloops, [['Somersloop', sloops]]);
+    return [...rows.values()];
+  }
+  function parts(floor) { const m = new Map(); for (const r of tally(floor)) for (const [i, a] of r.parts) m.set(i, (m.get(i) || 0) + a); return [...m].map(([item, n]) => { const st = DATA.items[item].stack, have = P().have[item] || 0; return { item, n, slots: st ? Math.ceil(n / st) : null, have, miss: Math.max(0, n - have), missSlots: st ? Math.ceil(Math.max(0, n - have) / st) : null }; }).sort((a, b) => b.n - a.n || a.item.localeCompare(b.item)); }
+  const slots = (l, k = 'slots') => l.reduce((s, r) => s + (r[k] || 0), 0);
+  const count = r => r.unit ? `${fmt(r.n, 0)} ${r.unit}` : fmt(r.n);
+
+  function render() {
+    const v = UI.$('view-cost'), p = P(); if (scope !== 'all' && !Layout.floor(scope)) scope = 'all'; const l = parts(scope), T = tally(scope), ro = State.readOnly, miss = Layout.compare().reduce((s, r) => s + r.missing.length, 0), unknown = l.filter(r => r.slots === null).length;
+    if (!p.ents.length && !p.floors.some(f => f.fnd.length)) { UI.morph(v, `<div class="costs"><div class="panel empty"><h1>Build cost</h1><p>Nothing is placed yet. The list counts what stands in the layout.</p><div class="row wrap">${Calc.result.ok && Calc.result.steps.length && !ro ? '<button class="btn pri" data-a="send">Send to layout</button>' : ''}<button class="btn" data-a="view" data-x="layout">Open the layout</button></div></div></div>`); return; }
+    UI.morph(v, `<div class="costs"><div class="row wrap"><h1 class="grow">Build cost</h1><label class="row">Show ${UI.select('cost-scope', '', [['all', 'Whole factory'], ...p.floors.map((f, i) => [f.id, `${i + 1}. ${f.name}`])], scope, 'Which floors to count')}</label><button class="btn" data-a="print">Export PDF</button></div>
+      ${miss && !ro ? `<div class="note"><span class="sym">Note</span><div class="stack"><p>${miss} machine${miss > 1 ? 's' : ''} from the Calculator ${miss > 1 ? 'are' : 'is'} not in the layout yet, so ${miss > 1 ? 'they are' : 'it is'} not counted.</p><div><button class="btn sm" data-a="send">Send to layout</button></div></div></div>` : ''}
+      <div class="cost-grid"><section class="panel"><h2>Parts to carry</h2><p>${l.length} kinds of part, <b>${slots(l)} inventory slots</b>${l.some(r => r.have) ? `. Still missing: <b>${slots(l, 'missSlots')} slots</b>` : ''}</p><div class="scroll-x"><table class="tbl"><thead><tr><th>Part</th><th class="r">Needed</th><th class="r">Slots</th><th class="r">I have</th><th class="r">Missing</th></tr></thead><tbody>${l.map(r => `<tr data-k="${esc(r.item)}"><td><span class="row" style="gap:8px">${Icon.img(r.item, 24)}<span>${esc(r.item)}</span></span></td><td class="r"><b>${fmt(r.n)}</b></td><td class="r">${r.slots ?? '?'}</td><td class="r"><input class="in num sm" inputmode="numeric" data-i="have" data-x="${esc(r.item)}" data-fk="have:${esc(r.item)}" value="${r.have || ''}" placeholder="0" aria-label="${esc(r.item)} I already have" ${ro ? 'readonly' : ''}></td><td class="r">${r.miss ? fmt(r.miss) : '<span class="okt">Ready</span>'}</td></tr>`).join('')}</tbody></table></div>${unknown ? '<small>? means the stack size is not known, so it is left out of the slot total.</small>' : ''}${l.some(r => r.have) && !ro ? '<div style="margin-top:10px"><button class="btn sm" data-a="have-clear">Clear what I have</button></div>' : ''}</section>
+      <section class="panel"><h2>What it builds</h2><table class="tbl"><tbody>${T.map(r => `<tr data-k="${esc(r.name)}"><td>${esc(r.name)}<br><small>${[...r.parts].map(([i, a]) => `${fmt(a)} ${esc(i)}`).join(', ')}</small></td><td class="r"><b>${count(r)}</b></td></tr>`).join('')}</tbody></table><small>Belts cost one set of parts for every 2 m. Pipes are counted as segments of up to 56 m. Belt supports, power poles and wire are only counted where you place them.</small></section></div></div>`);
+  }
+  function init() {
+    UI.inputs['cost-scope'] = e => { scope = e.value === 'all' ? 'all' : +e.value; render(); };
+    UI.inputs.have = (e, v) => State.edit('What I have', p => { const n = Math.max(0, Math.round(v || 0)); if (n) p.have[e.dataset.x] = n; else delete p.have[e.dataset.x]; }, { merge: 'have' + e.dataset.x });
+    UI.actions['have-clear'] = () => State.edit('Clear what I have', p => { p.have = {}; });
+  }
+  return { init, render, tally, parts, slots, count };
+})();
+
+// ---- Printing. Every floor is a drawing at 1:500, so one foundation is 16 mm on paper ----
+const Print = (() => {
+  const MM = 2, COLS = 15, ROWS = 10, F = 8, esc = s => UI.esc(s), fmt = (n, d) => UI.fmt(n, d); // 2 mm per metre
+  const letter = i => { let s = ''; for (i++; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + (i - 1) % 26) + s; return s; };
+  const n2 = v => Math.round(v * 100) / 100;
+  function wrap(t, max) { const out = ['']; for (const w of t.split(' ')) { const l = out[out.length - 1]; if (l && (l + ' ' + w).length > max) out.push(w); else out[out.length - 1] = l ? l + ' ' + w : w; } return out; }
+  // Text centred in a box, made smaller until it fits
+  function text(lines, x, y, w, h, bold = 1) { for (let fs = 1.35; fs >= .7; fs -= .05) { const max = Math.floor(w / (fs * .53)), l = lines.flatMap((t, i) => wrap(t, max).map(s => [s, i])); if ((l.length * fs * 1.15 <= h && l.every(([s]) => s.length <= max)) || fs < .76) return l.map(([s, i], k) => `<text x="${n2(x)}" y="${n2(y + (k - (l.length - 1) / 2) * fs * 1.15 + fs * .35)}" font-size="${n2(fs)}" text-anchor="middle"${i < bold ? ' font-weight="600"' : ''} class="halo">${esc(s)}</text>`).join(''); } return ''; }
+
+  function drawing(fid) { // everything on a floor, in metres
+    const I = Layout.index(), FL = Flow.compute(), f = Layout.floor(fid); let s = '', top = '';
+    for (const [y, a, b] of f.fnd) s += `<rect x="${a * F}" y="${y * F}" width="${(b - a + 1) * F}" height="${F}" fill="#f1f1f1"/>`;
+    s += [...Layout.cells(f)].map(k => { const [x, y] = k.split(',').map(Number); return `<rect x="${x * F}" y="${y * F}" width="8" height="8" fill="none" stroke="#bbb" stroke-width=".1"/>`; }).join('');
+    for (const b of I.beltsOn.get(fid) || []) {
+      const pts = Layout.path(b), fl = FL.belts.get(b.id), d = pts.map(p => p.map(n2).join(',')).join(' '), pipe = b.k === 'pipe';
+      s += pipe ? `<polyline points="${d}" fill="none" stroke="#000" stroke-width="1.1"/><polyline points="${d}" fill="none" stroke="#fff" stroke-width=".75"/><polyline points="${d}" fill="none" stroke="#000" stroke-width=".28" stroke-dasharray="1.2 .7"/>` : `<polyline points="${d}" fill="none" stroke="#000" stroke-width="1.5"/><polyline points="${d}" fill="none" stroke="#fff" stroke-width="1.2"/>`;
+      let best = 1, bl = 0; for (let i = 1; i < pts.length; i++) {
+        const [a, c] = [pts[i - 1], pts[i]], L = Math.abs(c[0] - a[0]) + Math.abs(c[1] - a[1]); if (L < 1.5) continue; if (L > bl) { bl = L; best = i; } const ux = Math.sign(c[0] - a[0]), uy = Math.sign(c[1] - a[1]), n = Math.max(1, Math.round(L / 9));
+        for (let k = 0; k < n; k++) { const m = L * (k + .5) / n + (n === 1 && L > 9 ? L * .3 : 0), x = a[0] + ux * m, y = a[1] + uy * m; s += `<path d="M${n2(x + ux * .55)},${n2(y + uy * .55)}L${n2(x - ux * .4 - uy * .5)},${n2(y - uy * .4 - ux * .5)}L${n2(x - ux * .4 + uy * .5)},${n2(y - uy * .4 + ux * .5)}Z" fill="#000"/>`; }
+      }
+      if (bl >= 5 && fl) { const a = pts[best - 1], c = pts[best], v = a[0] === c[0], along = bl > 9 ? .25 : .5, x = a[0] + (c[0] - a[0]) * along, y = a[1] + (c[1] - a[1]) * along, t = bl >= 12 && fl.rate ? `Mk.${fl.mark}  ${fmt(fl.rate, 1)}/min` : `Mk.${fl.mark}`; top += `<text x="${n2(x)}" y="${n2(y)}" font-size="1.05" text-anchor="middle" class="halo" transform="${v ? `rotate(-90 ${n2(x)} ${n2(y)}) ` : ''}translate(0 ${pipe ? 1.75 : -1.05})">${t}</text>`; }
+    }
+    for (const e of I.on.get(fid) || []) {
+      const d = Layout.def(e), r = Layout.rect(e), cx = r.x + r.w / 2, cy = r.y + r.h / 2, small = r.w < 5, fl = FL.ents.get(e.id) || {}, box = (fill = '#fff', w = .3, x = '') => `<rect x="${r.x + .15}" y="${r.y + .15}" width="${r.w - .3}" height="${r.h - .3}" fill="${fill}" stroke="#000" stroke-width="${w}" ${x}/>`;
+      if (d.kind === 'lift') { const here = e.f === fid, end = here || e.f2 === fid; s += box(end ? '#fff' : '#ddd', .25); if (end) { const up = (Layout.fi(e.f2) > Layout.fi(e.f)); s += `<path d="M${cx},${up ? cy - .6 : cy + .6}l-.55,${up ? .9 : -.9}h1.1Z" fill="#000"/>`; top += `<text x="${cx}" y="${r.y + r.h + 1.15}" font-size="1.05" text-anchor="middle" font-weight="600" class="halo">${here ? 'to' : 'from'} floor ${Layout.fi(here ? e.f2 : e.f) + 1}</text>`; } continue; }
+      if (d.kind === 'entry' || d.kind === 'exit') { s += `<circle cx="${cx}" cy="${cy}" r="1.8" fill="${d.kind === 'entry' ? '#fff' : '#000'}" stroke="#000" stroke-width=".35"/><text x="${cx}" y="${cy + .4}" font-size="1.15" font-weight="600" text-anchor="middle" fill="${d.kind === 'entry' ? '#000' : '#fff'}">${d.kind === 'entry' ? 'IN' : 'OUT'}</text>`; const it = Render.showItem(e); top += text([it || '', `${fmt(fl.rate || 0, 1)}/min`].filter(Boolean), cx, r.y - 1.5, 13, 3); continue; }
+      if (['splitter', 'smart', 'merger', 'priority', 'junction', 'valve', 'pump'].includes(d.kind)) { const t = { splitter: 'S', smart: e.t === 'Smart Splitter' ? 'SS' : 'PS', merger: 'M', priority: 'PM', junction: '+', valve: 'V', pump: 'P' }[d.kind]; s += d.kind === 'junction' ? `<circle cx="${cx}" cy="${cy}" r="1.1" fill="#fff" stroke="#000" stroke-width=".3"/>` : `<rect x="${cx - Math.min(1.4, r.w / 2)}" y="${cy - Math.min(1.4, r.h / 2)}" width="${Math.min(2.8, r.w)}" height="${Math.min(2.8, r.h)}" fill="${/merger|priority/.test(d.kind) ? '#ccc' : '#fff'}" stroke="#000" stroke-width=".3"/>`; s += `<text x="${cx}" y="${cy + .45}" font-size="1.25" font-weight="600" text-anchor="middle">${t}</text>`; continue; }
+      s += box('#fff', .4); for (const p of Layout.ports(e)) { const inn = p.dir === 'in', [nx, ny] = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] }[p.side], q = inn ? -1 : 1, bx = p.x - nx * .75, by = p.y - ny * .75; s += `<path d="M${n2(bx + nx * q * .5)},${n2(by + ny * q * .5)}L${n2(bx - nx * q * .4 - ny * .6)},${n2(by - ny * q * .4 - nx * .6)}L${n2(bx - nx * q * .4 + ny * .6)},${n2(by - ny * q * .4 + nx * .6)}Z" fill="${p.k === 'pipe' ? '#fff' : '#000'}" stroke="#000" stroke-width=".15"/>`; }
+      const lines = [e.t]; if (e.rec) lines.push(e.rec); else if (d.kind === 'extractor') lines.push(Flow.extractItem(e)); else if (d.kind === 'generator') lines.push(e.fuel || d.fuels[0][0]); if (['machine', 'extractor', 'generator'].includes(d.kind)) lines.push(`${fmt(e.clock || 100, 4)}%${e.sl ? `, ${e.sl} Somersloop${e.sl > 1 ? 's' : ''}` : ''}`); top += text(small ? [e.t] : lines, cx, cy, r.w - 2.4, r.h - 1.2);
+    }
+    return s + top;
+  }
+
+  function sheets(fid) {
+    const b = Layout.bounds(fid), f = Layout.floor(fid); if (!b) return [];
+    const x0 = Math.floor(b.x / F), y0 = Math.floor(b.y / F), x1 = Math.ceil((b.x + b.w) / F - 1e-9), y1 = Math.ceil((b.y + b.h) / F - 1e-9), nx = Math.ceil((x1 - x0) / COLS), ny = Math.ceil((y1 - y0) / ROWS), out = [], cells = [...Layout.cells(f)].map(k => k.split(',').map(Number)), rects = (Layout.index().on.get(fid) || []).map(Layout.rect), lines = (Layout.index().beltsOn.get(fid) || []).map(q => Layout.path(q));
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      const c0 = x0 + i * COLS, r0 = y0 + j * ROWS, w = Math.min(COLS, x1 - c0), h = Math.min(ROWS, y1 - r0), X = c0 * F, Y = r0 * F, W = w * F, H = h * F;
+      const used = cells.some(([x, y]) => x >= c0 && x < c0 + w && y >= r0 && y < r0 + h) || rects.some(r => r.x < X + W && r.x + r.w > X && r.y < Y + H && r.y + r.h > Y) || lines.some(p => p.some(([x, y], q) => q && Math.min(x, p[q - 1][0]) < X + W && Math.max(x, p[q - 1][0]) > X && Math.min(y, p[q - 1][1]) < Y + H && Math.max(y, p[q - 1][1]) > Y));
+      if (used) out.push({ fid, i, j, c0, r0, w, h, X, Y, W, H, x0, y0, x1, y1, nx, ny });
+    }
+    return out;
+  }
+  function overview(s, art) { const W = (s.x1 - s.x0) * F, H = (s.y1 - s.y0) * F, k = Math.min(56 / W, 17 / H); let g = ''; for (const e of Layout.index().on.get(s.fid)) { const r = Layout.rect(e); if (r.w > 4 || r.h > 4) g += `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="#888"/>`; } for (let i = 1; i < s.nx; i++) g += `<path d="M${(s.x0 + i * COLS) * F},${s.y0 * F}v${H}" stroke="#000" stroke-width="${.2 / k}"/>`; for (let j = 1; j < s.ny; j++) g += `<path d="M${s.x0 * F},${(s.y0 + j * ROWS) * F}h${W}" stroke="#000" stroke-width="${.2 / k}"/>`; return `<svg class="ov" style="width:${n2(W * k)}mm;height:${n2(H * k)}mm" viewBox="${s.x0 * F} ${s.y0 * F} ${W} ${H}"><rect x="${s.x0 * F}" y="${s.y0 * F}" width="${W}" height="${H}" fill="#fff" stroke="#000" stroke-width="${.5 / k}"/>${g}<rect x="${s.X}" y="${s.Y}" width="${s.W}" height="${s.H}" fill="none" stroke="#000" stroke-width="${1 / k}"/></svg>`; }
+
+  function build() {
+    Layout.touch(); const P = State.plan, FL = Flow.compute(), all = P.floors.flatMap(f => sheets(f.id)), art = {}, date = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }); let html = '';
+    // Summary
+    const l = Costs.parts('all'), T = Costs.tally('all'), io = new Map(), oo = new Map(); for (const e of P.ents) { const d = Layout.def(e), r = FL.ents.get(e.id) || {}; if (d.kind === 'entry') (r.items || []).forEach(([i, v]) => io.set(i, (io.get(i) || 0) + v)); if (d.kind === 'extractor') (r.makes || []).forEach(([i, v]) => io.set(i, (io.get(i) || 0) + v)); if (d.kind === 'exit' || d.kind === 'sink') (r.items || []).forEach(([i, v]) => oo.set(i, (oo.get(i) || 0) + v)); }
+    const rate = (i, v) => `${esc(i)} <b>${fmt(v, 1)}${DATA.isFluid(i) ? ' m³' : ''}/min</b>`, mach = P.ents.filter(e => Layout.def(e).kind === 'machine').length;
+    html += `<section class="sum"><header><h1>${esc(P.name)}</h1><span>${esc(CONFIG.siteName)}${CONFIG.domain ? `, ${esc(CONFIG.domain.replace(/^https?:\/\//, ''))}` : ''}<br>${date}</span></header>
+      <div class="facts"><div><b>${P.floors.length}</b> floor${P.floors.length > 1 ? 's' : ''}</div><div><b>${mach}</b> machine${mach === 1 ? '' : 's'}</div><div><b>${UI.mw(FL.power)}</b> power</div><div><b>${Costs.slots(l)}</b> inventory slots of parts</div></div>
+      <div class="two"><div><h2>Comes in</h2>${[...io].map(([i, v]) => `<p>${rate(i, v)}</p>`).join('') || '<p>Nothing</p>'}</div><div><h2>Goes out</h2>${[...oo].map(([i, v]) => `<p>${rate(i, v)}</p>`).join('') || '<p>Nothing</p>'}</div></div>
+      <h2>Floors</h2><table><thead><tr><th>Floor</th><th class="r">Machines</th><th class="r">Foundations</th><th class="r">Height to next</th><th class="r">Pages</th></tr></thead><tbody>${P.floors.map((f, i) => `<tr><td>${i + 1}. ${esc(f.name)}</td><td class="r">${(Layout.index().on.get(f.id) || []).filter(e => e.f === f.id && Layout.def(e).kind === 'machine').length}</td><td class="r">${Layout.stats(f.id).cells}</td><td class="r">${i < P.floors.length - 1 ? f.height + ' m' : ''}</td><td class="r">${all.filter(s => s.fid === f.id).length}</td></tr>`).join('')}</tbody></table>
+      <h2>Parts to carry</h2><table class="tick"><thead><tr><th></th><th>Part</th><th class="r">Needed</th><th class="r">Slots</th><th class="r">Have</th><th class="r">Missing</th></tr></thead><tbody>${l.map(r => `<tr><td><i class="box"></i></td><td>${esc(r.item)}</td><td class="r"><b>${fmt(r.n)}</b></td><td class="r">${r.slots ?? '?'}</td><td class="r">${r.have ? fmt(r.have) : ''}</td><td class="r">${fmt(r.miss)}</td></tr>`).join('')}</tbody></table>
+      <h2>What it builds</h2><table class="tick"><tbody>${T.map(r => `<tr><td><i class="box"></i></td><td>${esc(r.name)}</td><td class="r"><b>${Costs.count(r)}</b></td></tr>`).join('')}</tbody></table></section>`;
+    all.forEach((s, n) => {
+      const f = Layout.floor(s.fid), k = Layout.fi(s.fid) + 1, L = 6, T = 5, multi = s.nx * s.ny > 1, same = all.filter(q => q.fid === s.fid); art[s.fid] = art[s.fid] || drawing(s.fid);
+      let lab = ''; for (let i = 0; i < s.w; i++) lab += `<text x="${L + (i + .5) * 16}" y="3.7" font-size="3.6" text-anchor="middle" font-weight="600">${letter(s.c0 - s.x0 + i)}</text>`; for (let j = 0; j < s.h; j++) lab += `<text x="${L - 1.4}" y="${T + (j + .5) * 16 + 1.2}" font-size="3.6" text-anchor="end" font-weight="600">${s.r0 - s.y0 + j + 1}</text>`;
+      let grid = ''; for (let i = 0; i <= s.w; i++) grid += `<path d="M${L + i * 16},${T}v${s.h * 16}"/>`; for (let j = 0; j <= s.h; j++) grid += `<path d="M${L},${T + j * 16}h${s.w * 16}"/>`;
+      html += `<section class="sheet"><header><div><h1>Floor ${k} of ${State.plan.floors.length}: ${esc(f.name)}</h1><p>${esc(State.plan.name)}. ${multi ? `Page ${same.indexOf(s) + 1} of ${same.length} for this floor. ` : ''}One square is one foundation (8 m). Scale 1:500.</p><p class="key"><b>S</b> splitter <b>M</b> merger <b>SS</b> smart splitter <b>PM</b> priority merger <b>V</b> valve. Double line: belt. Dashed: pipe.</p></div>${multi ? overview(s) : ''}</header>
+        <svg class="plan" data-w="${s.w}" data-h="${s.h}" style="width:${L + s.w * 16 + .5}mm;height:${T + s.h * 16 + .5}mm" viewBox="0 0 ${L + s.w * 16 + .5} ${T + s.h * 16 + .5}">${lab}<g stroke="#ccc" stroke-width=".12" fill="none">${grid}</g><svg x="${L}" y="${T}" width="${s.w * 16}" height="${s.h * 16}" viewBox="${s.X} ${s.Y} ${s.W} ${s.H}">${art[s.fid]}</svg><rect x="${L}" y="${T}" width="${s.w * 16}" height="${s.h * 16}" fill="none" stroke="#000" stroke-width=".3"/></svg></section>`;
+    });
+    UI.$('print').innerHTML = html; return { sheets: all.length };
+  }
+  const clear = () => { UI.$('print').innerHTML = ''; };
+  function run() { UI.closePop(); if (!State.plan.ents.length && !State.plan.floors.some(f => f.fnd.length)) return UI.toast('Place something in the layout first. Then there is something to print.'); build(); document.fonts.ready.then(() => { try { window.print(); } catch { UI.toast('This browser cannot print here. Try a desktop browser.', 'bad'); } }); }
+  addEventListener('beforeprint', () => { if (!UI.$('print').innerHTML && State.plan) build(); }); addEventListener('afterprint', () => setTimeout(clear, 500));
+  return { run, build, clear, sheets, letter };
+})();
+
+// ---- Files, share links and My factories ----
+const Files = (() => {
+  const APP = 'factory-planner', esc = s => UI.esc(s), safe = s => (s || 'factory').replace(/[^\p{L}\p{N} _-]+/gu, '').trim().replace(/\s+/g, '-').slice(0, 60) || 'factory', today = () => new Date().toISOString().slice(0, 10);
+  function save(blob, name) { const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000); }
+  const json = o => new Blob([JSON.stringify(o)], { type: 'application/json' }), wrap = plan => ({ app: APP, kind: 'plan', v: PLAN_VERSION, plan });
+  const exportPlan = p => save(json(wrap(p)), safe(p.name) + '.json');
+  async function backup() { State.flush(); const plans = []; for (const r of await Store.list()) { const p = await Store.get(r.id).catch(() => null); if (p) plans.push(p); } if (!plans.length) return UI.toast('There are no saved plans yet.'); save(json({ app: APP, kind: 'backup', v: PLAN_VERSION, plans }), `factories-backup-${today()}.json`); UI.toast(`${plans.length} plan${plans.length > 1 ? 's' : ''} backed up in one file.`); }
+  // Reads one plan or a backup. A plan you already have in another version is kept beside it, never overwritten.
+  async function take(text) {
+    let d; try { d = JSON.parse(text); } catch { throw Error('This file is not a saved factory.'); } const list = d && d.kind === 'backup' ? d.plans : d && d.plan ? [d.plan] : [d], got = []; if (!Array.isArray(list)) throw Error('This file is not a saved factory.');
+    for (const raw of list) { let p = State.migrate(raw); const old = await Store.get(p.id).catch(() => null); if (old && JSON.stringify(old) !== JSON.stringify(p)) p = State.copy(p, `${p.name} (imported)`.slice(0, 80)); await Store.put(p); got.push(p); } return got;
+  }
+  function pickFile() { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = async () => { const f = i.files[0]; if (!f) return; try { State.flush(); const got = await take(await f.text()); if (got.length === 1) { open(got[0]); UI.toast(`${got[0].name} opened from the file.`); } else { UI.toast(`${got.length} plans added to My factories.`); library(); } } catch (e) { UI.toast(/quota/i.test(e.name + e.message) ? 'Browser storage is full. Delete old plans first.' : e.message, 'bad'); } }; i.click(); }
+  function open(p) { if (location.hash) history.replaceState(null, '', location.href.split('#')[0]); State.open(p); UI.closeDialog(); UI.show(p.ents.length ? 'layout' : 'calc'); }
+
+  async function library(note) {
+    State.flush(); const l = await Store.list(), cur = State.plan.id, when = d => { try { return new Date(d).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }); } catch { return ''; } };
+    UI.dialog('My factories', `<div class="row wrap"><button class="btn pri" data-a="lib-new">New plan</button><button class="btn" data-a="import">Import from file</button><button class="btn" data-a="backup" ${l.length ? '' : 'disabled'}>Back up all plans</button></div>
+      <div class="note"><span class="sym">Saved here only</span><p>${Store.permanent ? 'Your plans are saved in this browser on this device. Clearing browser data deletes them, so make a backup now and then.' : 'This browser does not allow saving (private window?). Export your plan to a file before you close the page.'}</p></div>
+      ${l.length ? `<ul class="lib">${l.map(p => `<li class="${p.id === cur ? 'cur' : ''}"><div class="grow"><b>${esc(p.name)}</b>${p.id === cur ? ' <span class="chip">Open now</span>' : ''}<br><small>${p.targets.filter(t => t.item).slice(0, 3).map(t => esc(t.item)).join(', ') || 'No target yet'}. ${p.machines} machine${p.machines === 1 ? '' : 's'}, ${p.floors} floor${p.floors === 1 ? '' : 's'}. Changed ${esc(when(p.changed))}</small></div><div class="row wrap" style="gap:5px"><button class="btn sm" data-a="lib-open" data-x="${esc(p.id)}">Open</button><button class="btn sm" data-a="lib-rename" data-x="${esc(p.id)}">Rename</button><button class="btn sm" data-a="lib-copy" data-x="${esc(p.id)}">Copy</button><button class="btn sm" data-a="lib-export" data-x="${esc(p.id)}">Export</button><button class="btn sm danger" data-a="lib-del" data-x="${esc(p.id)}">Delete</button></div></li>`).join('')}</ul>` : '<p>No saved plans yet. Your work is saved here as soon as you change something.</p>'}
+      <p><button class="btn bare" data-a="lib-example">Open the example factory</button></p>`);
+  }
+  async function shareLink() {
+    UI.closePop(); if (!Share.supported) return UI.toast('This browser cannot make share links. Export the plan as a file instead.', 'bad'); const u = await Share.link(State.plan);
+    if (u.length > CONFIG.planner.shareLimit) return UI.dialog('This plan is too large for a link', `<p>The link would be ${UI.fmt(u.length)} characters long, and many apps cut long links short. Send the plan as a file instead. The other person opens it with "Import from file" in My factories.</p><div class="row"><button class="btn pri" data-a="export">Download the file</button><button class="btn" data-a="dlg-close">Cancel</button></div>`);
+    let done = false; try { await navigator.clipboard.writeText(u); done = true; } catch { /* shown below for copying by hand */ }
+    UI.dialog('Share link', `<p>${done ? 'The link is copied.' : 'Copy this link.'} Whoever opens it sees this factory running, and can make their own copy. Later changes of yours are not included.</p><textarea class="in" readonly rows="4" style="width:100%" aria-label="Share link">${esc(u)}</textarea>`); const t = UI.$('dlg').querySelector('textarea'); t.focus(); t.select();
+  }
+  function picture() { UI.closePop(); const c = Render.picture(Editor.floor, 12); if (!c) return UI.toast('This floor is empty, so there is no picture to save.'); c.toBlob(b => { if (!b) return UI.toast('The picture could not be made.', 'bad'); save(b, `${safe(State.plan.name)}-floor-${Layout.fi(Editor.floor) + 1}.png`); }, 'image/png'); }
+
+  function init() {
+    const A = UI.actions, get = b => Store.get(b.dataset.x);
+    A.library = () => library(); A.import = pickFile; A.backup = backup; A.print = Print.run; A['share-link'] = shareLink; A.picture = picture; A.export = () => { UI.closePop(); UI.closeDialog(); exportPlan(State.plan); };
+    A['share-menu'] = b => { const f = Layout.floor(Editor.floor); UI.popover(b, [['share-link', 'Copy share link', 'Opens this factory in any browser, view only'], ['print', 'Export PDF', 'Every floor to scale, with the build list'], ['picture', 'Download picture', `${f.name} as a PNG`], ['export', 'Export plan as a file', 'Keep it, or send it to someone'], ['import', 'Import from file', 'Open a plan or a backup']].map(([a, t, d]) => `<button class="opt two" data-a="${a}"><span><b>${t}</b><br><small>${esc(d)}</small></span></button>`).join('')); };
+    A['lib-new'] = () => { UI.closeDialog(); A.new(); }; A['lib-example'] = () => { UI.closeDialog(); App.example(); UI.show('layout'); };
+    A['lib-open'] = async b => { try { const p = await get(b); if (p) open(p); } catch (e) { UI.toast(e.message, 'bad'); } }; A['lib-export'] = async b => { const p = await get(b); if (p) exportPlan(p); };
+    A['lib-copy'] = async b => { const p = await get(b); if (!p) return; const names = (await Store.list()).map(x => x.name); let n = p.name + ' copy', i = 2; while (names.includes(n)) n = `${p.name} copy ${i++}`; try { await Store.put(State.copy(p, n.slice(0, 80))); } catch { UI.toast('Browser storage is full.', 'bad'); } library(); };
+    A['lib-rename'] = async b => { const p = await get(b); if (!p) return; UI.dialog('Rename factory', `<div class="row"><input class="in grow" value="${esc(p.name)}" maxlength="80" aria-label="New name"><button class="btn pri" data-a="lib-rename2" data-x="${esc(p.id)}">Save name</button></div>`); const i = UI.$('dlg').querySelector('input'); i.focus(); i.select(); i.addEventListener('keydown', e => { if (e.key === 'Enter') UI.$('dlg').querySelector('[data-a=lib-rename2]').click(); }); };
+    A['lib-rename2'] = async b => { const n = UI.$('dlg').querySelector('input').value.trim() || 'Factory'; if (b.dataset.x === State.plan.id && !State.readOnly) State.edit('Rename', p => { p.name = n; }); else { const p = await get(b); p.name = n; p.changed = new Date().toISOString(); await Store.put(p); } library(); };
+    A['lib-del'] = async b => { const p = await get(b).catch(() => null), n = p ? p.name : 'this plan'; UI.confirm(`Delete ${n}?`, 'This cannot be undone. Export it first if you may want it later.', 'Delete plan', async () => { const cur = b.dataset.x === State.plan.id; if (cur) State.discard(); await Store.remove(b.dataset.x); if (cur) { const l = await Store.list(); if (l.length) State.open(await Store.get(l[0].id)); else App.example(); } library(); }); };
+  }
+  return { init, library, take, wrap, exportPlan, save };
+})();
+</script>
+
 <!-- ==================== UI : Page, menus, dialogs, ads and start-up ==================== -->
 <script>
 const UI = (() => {
@@ -2302,7 +2515,7 @@ const UI = (() => {
   const fmt = (n, d = 3) => { if (Math.abs(n) >= 1000) d = Math.min(d, 1); const v = Number(n.toFixed(d)); return (v === 0 && n > 0 ? Number(n.toPrecision(2)) : v).toLocaleString('en-US', { maximumFractionDigits: 6 }); };
   const mw = n => n >= 10000 ? `${fmt(n / 1000, 2)} GW` : `${fmt(n, 1)} MW`;
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const SVG = { plus: 'M12 5v14M5 12h14', x: 'M6 6l12 12M18 6L6 18', undo: 'M9 7L4 12l5 5M4 12h10a6 6 0 0 1 0 12', redo: 'M15 7l5 5-5 5M20 12H10a6 6 0 0 0 0 12', sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5', moon: 'M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10', play: 'M7 4l13 8-13 8z', pause: 'M7 5v14M17 5v14', fit: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', full: 'M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5', select: 'M6 3l13 9-6 1.5L10 20z', floor: 'M4 4h16v16H4zM12 4v16M4 12h16', belt: 'M3 8h18M3 16h18M7 12h9M13 9l3 3-3 3', pipe: 'M3 9h9v9M3 15h3v3M4 18h10M12 9V6h9M18 6v6h3', lift: 'M12 20V4M7 9l5-5 5 5M4 20h16', rotate: 'M19 12a7 7 0 1 1-2-5M19 3v5h-5', copy: 'M8 8h12v12H8zM4 16V4h12', trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', up: 'M5 15l7-7 7 7', down: 'M5 9l7 7 7-7', side: 'M3 6h18M3 13h18M3 20h18M8 6v7M16 13v7', warn: 'M12 4l9 16H3zM12 10v5M12 17.5v.5', share: 'M12 15V3M8 7l4-4 4 4M5 12v8h14v-8', menu: 'M4 6h16M4 12h16M4 18h16', edit: 'M4 20l1-5L16 4l4 4L9 19z' };
+  const SVG = { plus: 'M12 5v14M5 12h14', x: 'M6 6l12 12M18 6L6 18', undo: 'M9 7L4 12l5 5M4 12h10a6 6 0 0 1 0 12', redo: 'M15 7l5 5-5 5M20 12H10a6 6 0 0 0 0 12', sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5', moon: 'M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10', play: 'M7 4l13 8-13 8z', pause: 'M7 5v14M17 5v14', fit: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', full: 'M10 14l-6 6M4 14v6h6M14 10l6-6M14 4h6v6', select: 'M6 3l13 9-6 1.5L10 20z', floor: 'M4 4h16v16H4zM12 4v16M4 12h16', belt: 'M3 8h18M3 16h18M7 12h9M13 9l3 3-3 3', pipe: 'M3 9h9v9M3 15h3v3M4 18h10M12 9V6h9M18 6v6h3', lift: 'M12 20V4M7 9l5-5 5 5M4 20h16', rotate: 'M19 12a7 7 0 1 1-2-5M19 3v5h-5', copy: 'M8 8h12v12H8zM4 16V4h12', trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', up: 'M5 15l7-7 7 7', down: 'M5 9l7 7 7-7', side: 'M3 6h18M3 13h18M3 20h18M8 6v7M16 13v7', warn: 'M12 4l9 16H3zM12 10v5M12 17.5v.5', share: 'M12 15V3M8 7l4-4 4 4M5 12v8h14v-8', menu: 'M4 6h16M4 12h16M4 18h16', edit: 'M4 20l1-5L16 4l4 4L9 19z' };
   const icon = n => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SVG[n]}"/></svg>`;
   const select = (a, x, opts, cur, label) => `<select data-i="${a}" data-x="${esc(x)}" data-fk="${a}:${esc(x)}" ${label ? `aria-label="${esc(label)}"` : ''}>${opts.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(cur) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
 
@@ -2324,7 +2537,7 @@ const UI = (() => {
     for (const { name } of [...o.attributes]) if (!n.hasAttribute(name)) o.removeAttribute(name);
     kids(o, n);
     if (o.nodeName === 'INPUT') { if (/radio|checkbox/.test(o.type)) o.checked = n.hasAttribute('checked'); else if (o !== document.activeElement || o.type === 'range') o.value = n.getAttribute('value') ?? ''; }
-    if (o.nodeName === 'SELECT') { const s = n.querySelector('option[selected]'); if (s) o.value = s.getAttribute('value'); }
+    if (o.nodeName === 'SELECT') { const s = n.querySelector('option[selected]'); if (s) o.value = s.value; }
   }
 
   // ---- Clicks and typing are routed by name: data-a = action, data-i = input ----
