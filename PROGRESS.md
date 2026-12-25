@@ -1,18 +1,35 @@
 # Progress
 
-**Current step:** 4 (Layout, artwork, send to layout)
+**Current step:** all 10 steps are built and every test in section 12 passes. Open: sizes marked "check" (see Known problems).
 
 ## Finished
-- Step 1: data generated from BRIEF.md (276 recipes: 168 + 108). Test 1 passes.
-- Step 2: solver and Calculator. Tests 2, 4, 5, 6, 7 pass.
-- Step 3: overclocking and Somersloops. Test 3 passes.
+1. Data generated from BRIEF.md (276 recipes: 168 + 108). Test 1.
+2. Solver and Calculator. Tests 2, 4, 5, 6, 7.
+3. Overclocking and Somersloops. Test 3.
+4. Layout, artwork, Send to layout. Test 8, on 16 chosen factories and 253 random ones.
+5. Belts, pipes, flow and animation. Counted on screen at 60, 120 and 270 a minute; 60 frames a second with 151 machines.
+6. Floors and lifts, side view. Test 9.
+7. Build cost list, compared with a hand calculation.
+8. PDF, picture, saving, files, share links. Tests 10 and 12.
+9. Ad positions, off, with `?ads=preview`. Test 11.
+10. Two-floor example, phone view, light theme, keyboard, touch, reduced motion.
 
 ## How it is built
-`node build.mjs` reads BRIEF.md and `src/`, and writes `index.html`. Tests: `node tests/<name>.mjs` (real browser).
+`node build.mjs` reads BRIEF.md and `src/`, and writes `index.html`. `node tests/run.mjs` runs every test in a real browser, three at a time.
 
 ## Choices made
 - The last machine of a step is underclocked by default, so production matches the target exactly. Each step can change this.
+- Send to layout also places belts, splitters, mergers, lifts and foundations. There is a switch for machines only.
+- Where several rows share one item, it uses Smart Splitters, Priority Mergers and Valves, because plain ones share evenly and starve a row. Byproducts are used first, so they cannot back up and stop a machine.
+- Free "Entry" and "Exit" markers show where items enter and leave the plan. They cost nothing in the build list.
+- New belts pick their mark automatically, up to the best belt chosen in the Calculator. Belt speed on screen follows the mark, at 1.2 m of belt for each item.
+- Shortfalls under 0.02% count as satisfied, because the game rounds clock speeds.
+- A lift is charged one floor hole for each floor it goes up or down. Power Shards and Somersloops inside machines are in the build cost.
+- Belt supports, power poles and wire are only counted where they are placed.
 - The Barlow font (open license, src/fonts/LICENSE) is embedded, so the file works offline.
 
 ## Known problems
-- satisfactory.wiki.gg is blocked in this environment. Sizes marked "check" are still unconfirmed (`false` in src/02b-data.js, table OTHER).
+- satisfactory.wiki.gg is blocked in this environment, so these are unconfirmed (`false` in src/02b-data.js, table OTHER; the page says "size not confirmed"): Industrial Storage Container, AWESOME Sink, Resource Well Extractor, Pipeline Junction, Valve, pumps, power poles and switches, some heights, and one set of pipe parts per 56 m.
+- The brief has no stack size for Somersloop and Mercer Sphere, so they show "?" slots.
+- Belts may cross each other in the drawing. In the game, one of them has to go over the other.
+- Stage 2 pages (guides, about, privacy.html, ads.txt) are not made yet, as the brief asks.

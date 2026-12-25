@@ -16,8 +16,8 @@ const App = {
     try { const p = await Share.decode(m[1]); State.open(p, { readOnly: true }); return true; } catch { UI.toast('This share link is damaged or cut short, so it could not be opened.', 'bad'); return false; }
   },
   example() {
-    const p = State.blank('Example factory'); p.targets = [{ item: 'Reinforced Iron Plate', rate: 5 }];
-    State.open(p, { example: true }); if (typeof Send !== 'undefined') { Send.run({ quiet: true }); State.example = true; }
+    const p = State.blank('Example factory'); p.targets = [{ item: 'Reinforced Iron Plate', rate: 10 }]; p.floors[0].name = 'Smelting and parts'; p.floors.push(State.newFloor(p.nid, 'Assembly')); p.steps = { 'Reinforced Iron Plate': { floor: p.nid++ } };
+    State.open(p, { example: true }); if (typeof Send !== 'undefined') { Send.run({ quiet: true }); State.discard(); State.open(State.plan, { example: true }); }
   }
 };
 UI.actions.example = () => App.example();

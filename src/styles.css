@@ -70,7 +70,6 @@ footer button{background:none;border:0;padding:0;color:var(--link);text-decorati
 .calc{display:grid;grid-template-columns:304px minmax(0,1fr);gap:16px;padding:16px;align-items:start;max-width:1500px;margin:0 auto}
 .calc>aside.tools{position:sticky;top:12px;display:grid;gap:12px;max-height:calc(100dvh - 24px);overflow:auto}
 .calc>.results{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0}
-.calc>.results>[data-ad]:empty{display:none}
 .target{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center}
 .target .pick{justify-content:flex-start;white-space:normal;text-align:left;line-height:1.15;padding:4px 8px}
 .stats{display:flex;flex-wrap:wrap;gap:12px 30px;align-items:center}
@@ -136,10 +135,6 @@ dialog::backdrop{background:#0009}
 .prose h1{font-size:32px;margin-bottom:14px}.prose h2{margin:22px 0 8px}
 
 /* Ads: always on the right or below, always with their space reserved */
-.ad{background:var(--panel);border:1px solid var(--line);margin:0 auto;contain:layout}
-.ad>small{display:block;text-align:center;line-height:20px;height:20px;font-size:12px}
-.ad .box{display:block;overflow:hidden}
-.ad .demo{display:grid;place-items:center;height:100%;background:#8a8d93;color:#1E2126;font-weight:600;text-align:center}
 
 @media(max-width:900px){
   .calc{grid-template-columns:minmax(0,1fr);padding:10px;gap:12px}
@@ -148,19 +143,35 @@ dialog::backdrop{background:#0009}
   #top{flex-wrap:wrap;padding:6px 10px}
   nav.tabs{order:5;width:100%;height:42px}
   nav.tabs button{flex:1;padding:0 6px}
-  .steps thead{display:none}
-  .steps,.steps tbody{display:block}
-  .steps tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 12px;padding:10px 0;border-top:1px solid var(--line)}
-  .steps tr:first-child{border-top:0}
-  .steps td{display:block;border:0;padding:2px 0;text-align:left!important}
-  .steps td[data-l]::before{content:attr(data-l);display:block;font-size:12.5px;color:var(--muted)}
-  .steps td.wide{grid-column:1/-1}
-  .steps td.half{grid-column:span 3}
-  .steps tr.advrow{display:block;padding:0;border:0}
   .dd{max-width:none;min-height:38px}
   .btn{min-height:38px}.btn.sm{min-height:34px}
   .browse{grid-template-columns:minmax(0,1fr)}.browse .list{max-height:34vh}
   .saved{display:none}
+}
+/* The steps table folds by the width of its own column, not of the screen */
+.results{container:results/inline-size}
+.target .pick span{overflow-wrap:anywhere;min-width:0}
+.target .pick{font-size:14.5px;gap:5px;padding:4px 6px}
+@container results (max-width:900px){
+  .steps thead{display:none}.steps,.steps tbody{display:block}
+  .steps tr{display:grid;grid-template-columns:minmax(180px,1.5fr) 1.25fr .8fr .6fr .8fr minmax(110px,.9fr);gap:6px 14px;padding:12px 0;border-top:1px solid var(--line)}
+  .steps tr:first-child{border-top:0}.steps td{display:block;border:0;padding:0;text-align:left!important}
+  .steps td[data-l]::before{content:attr(data-l);display:block;font-size:12.5px;color:var(--muted)}
+  .steps td:first-child{grid-row:1/3}.steps td[data-l=Machine]{grid-column:2}.steps td[data-l=Power]{grid-column:6;grid-row:1}
+  .steps td[data-l=In]{grid-row:2;grid-column:2/4}.steps td[data-l=Out]{grid-row:2;grid-column:4/6}.steps td:last-child{grid-row:2;grid-column:6;align-self:end}
+  .steps tr.advrow{display:block;padding:0;border:0}
+  td .rates span{white-space:normal}
+}
+@container results (max-width:640px){
+  .steps tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 12px;padding:10px 0;border-top:1px solid var(--line)}
+  .steps tr:first-child{border-top:0}
+  .steps td{display:block;border:0;padding:2px 0;text-align:left!important}
+  .steps td[data-l]::before{content:attr(data-l);display:block;font-size:12.5px;color:var(--muted)}
+  .steps td,.steps td[data-l]{grid-row:auto!important;grid-column:auto}
+  .steps td.wide,.steps td.wide:last-child,.steps td.wide:first-child{grid-column:1/-1}
+  .steps td.half[data-l]{grid-column:1/-1;order:3}
+  .steps td.half[data-l=Machine]{grid-column:span 2;order:1}.steps td[data-l=Power]{order:1}.steps td.n{order:2}.steps td.wide:last-child{order:4}.steps td[data-l=Power].n{order:1}
+  .steps tr.advrow{display:block;padding:0;border:0}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 #print{display:none}
@@ -237,3 +248,24 @@ dl{display:grid;grid-template-columns:1fr auto;gap:3px 8px;margin:6px 0}dt{color
   #print table{width:100%;border-collapse:collapse}#print th,#print td{border-bottom:.15mm solid #999;padding:.7mm 2mm;text-align:left}#print .r{text-align:right}#print tr{break-inside:avoid}#print .tick td:first-child{width:6mm;padding-right:0}
   #print .box{display:inline-block;width:3.4mm;height:3.4mm;border:.3mm solid #000;vertical-align:-.5mm}
 }
+
+nav.tabs button{white-space:nowrap}
+@media(min-width:901px) and (max-width:1180px){#top{gap:8px}.logo span{font-size:19px}#top .btn{padding:4px 8px;font-size:14px}nav.tabs button{padding-left:9px;padding-right:9px}.planname{width:128px}#top .right{flex-wrap:nowrap}}
+
+/* Ad positions. Nothing takes any space unless ads are on or in preview. */
+[data-ad]{display:none}
+.ad{display:flex;justify-content:center;padding:0 16px 18px}
+.ad-in{background:var(--panel);display:flex;flex-direction:column;align-items:center;flex:none;max-width:100%}
+.ad-in small{height:20px;line-height:20px;font-size:12px;color:var(--muted)}
+.ad-box{display:grid;place-items:center;text-align:center;overflow:hidden;max-width:100%}
+.ad-box:not(:has(ins)){background:#8a8f97;color:#17191d;font-size:14px}
+.ads-calc .calc{grid-template-columns:304px minmax(0,1fr) 300px;max-width:1820px}
+.calc>.ad{padding:0;align-self:stretch;align-items:flex-start}
+.calc>.ad .ad-in{position:sticky;top:12px}
+.results>.ad{padding:0}
+.ads-side .totals{display:block!important}.ads-side .edge.r{display:none}
+.mid>.ad{padding:8px 10px;background:var(--panel);border-left:1px solid var(--line);align-items:flex-start;flex:none}
+.ads-below .totals,.ads-below .edge.r{display:none}
+.ads-below .under{display:block;padding:12px;min-height:150px}
+.ads-below .under .panel{columns:3 220px}
+@media print{.ad{display:none!important}}

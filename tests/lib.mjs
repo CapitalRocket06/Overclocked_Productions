@@ -4,6 +4,7 @@ export const file = 'file://' + new URL('../index.html', import.meta.url).pathna
 export async function open(opts = {}) {
   const browser = await chromium.launch(), ctx = await browser.newContext({ viewport: opts.vp || { width: 1440, height: 900 }, acceptDownloads: true, ...opts.ctx }), page = await ctx.newPage(), errors = [];
   page.on('pageerror', e => errors.push('pageerror: ' + e.message)); page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.type() + ': ' + m.text()); });
+  if (opts.block) await page.route(opts.block, r => r.abort());
   await page.goto((opts.url || file) + (opts.hash || '')); await page.waitForSelector('html[data-ready]', { timeout: 15000 });
   return { browser, ctx, page, errors };
 }

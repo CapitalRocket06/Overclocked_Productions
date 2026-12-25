@@ -29,7 +29,7 @@ const Calc = (() => {
   function tools() {
     const p = State.plan, alts = Object.keys(p.choices).length;
     return `<div class="panel stack"><h2>What do you want to make?</h2>
-      ${p.targets.map((t, i) => `<div class="target" data-k="t${i}"><button class="btn pick" data-a="target-item" data-x="${i}" title="Change item">${Icon.img(t.item)}<span>${esc(t.item)}</span></button><span class="row" style="gap:4px">${num(t.rate, 'target-rate', i, `${t.item} per minute`, { style: 'width:76px' })}<small>/min</small></span><button class="btn sq bare" data-a="target-del" data-x="${i}" aria-label="Remove ${esc(t.item)}">${UI.icon('x')}</button></div>`).join('')}
+      ${p.targets.map((t, i) => `<div class="target" data-k="t${i}"><button class="btn pick" data-a="target-item" data-x="${i}" title="Change item">${Icon.img(t.item)}<span>${esc(t.item)}</span></button><span class="row" style="gap:4px">${num(t.rate, 'target-rate', i, `${t.item} per minute`, { style: 'width:66px' })}<small>/min</small></span><button class="btn sq bare" data-a="target-del" data-x="${i}" aria-label="Remove ${esc(t.item)}">${UI.icon('x')}</button></div>`).join('')}
       <button class="btn ${p.targets.length ? '' : 'pri'}" data-a="target-add" data-fk="add">${UI.icon('plus')} Add an item</button>
       <button class="btn bare sm" data-a="browse">Browse every item and recipe</button></div>
     <div class="panel stack"><h3>Your limits</h3>
@@ -143,8 +143,8 @@ const Calc = (() => {
     const t = totals(), multi = result.steps.some(s => s.recipe.mw);
     return `<div class="panel stats"><div class="stat"><b>${t.machines}</b><small>machines</small></div><div class="stat"><b>${UI.mw(t.power)}</b><small>${multi ? `average, ${UI.mw(t.max)} at most` : 'power'}</small></div><div class="stat"><b>${t.shards}</b><small>Power Shards</small></div><div class="stat"><b>${result.supply.length}</b><small>raw materials</small></div><span class="right row wrap">${typeof Send !== 'undefined' ? `<label class="row"><input type="checkbox" data-i="auto-belts" data-x="" ${p.settings.autoBelts === false ? '' : 'checked'}> Connect belts too</label><button class="btn pri" data-a="send">Send to layout</button>` : ''}</span></div>
       <div class="panel"><div class="sec-h"><h2>How it fits together</h2><small>Click a step to jump to it.</small></div>${diagram()}</div>
-      <div data-ad="calcMiddle"></div>
       <div class="panel"><div class="sec-h"><h2>Steps</h2></div>${result.steps.length ? `<div class="scroll"><table class="steps"><thead><tr><th>Item and recipe</th><th>Machine</th><th class="n">Exact</th><th class="n">Build</th><th class="n">Clock</th><th>In</th><th>Out</th><th class="n">Power</th><th></th></tr></thead><tbody>${result.steps.map(stepRow).join('')}</tbody></table></div>` : '<p class="muted">Nothing to build. Everything comes from outside.</p>'}</div>
+      <div data-ad="calcMiddle"></div>
       ${totalsHtml(t)}`;
   }
   function render() {
