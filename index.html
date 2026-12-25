@@ -765,10 +765,10 @@ const PORTS = {
   'Particle Accelerator': { in: 'b6 b12 p18',    out: 'b12' },
   'Quantum Encoder':      { in: 'b4 b9 b14 p18', out: 'b7 p15' },
   'Miner Mk.1': { out: 'b3' }, 'Miner Mk.2': { out: 'b3' }, 'Miner Mk.3': { out: 'b3' },
-  'Oil Extractor': { out: 'p4' }, 'Water Extractor': { out: 'p10' }, 'Resource Well Extractor': { out: 'p3' },
+  'Oil Extractor': { out: 'p4' }, 'Water Extractor': { out: 'p10' }, 'Resource Well Extractor': { out: 'p2' },
   'Biomass Burner': { in: 'b4' }, 'Coal-Powered Generator': { in: 'b3 p7' }, 'Fuel-Powered Generator': { in: 'p10' },
   'Nuclear Power Plant': { in: 'b12 p24', out: 'b18' },
-  'Storage Container': { in: 'b3', out: 'b3' }, 'Industrial Storage Container': { in: 'b3 b7', out: 'b3 b7' },
+  'Storage Container': { in: 'b3', out: 'b3' }, 'Industrial Storage Container': { in: 'b1 b4', out: 'b1 b4' },
   'Fluid Buffer': { in: 'p3', out: 'p3' }, 'Industrial Fluid Buffer': { in: 'p7', out: 'p7' },
   'Dimensional Depot Uploader': { in: 'b3' }, 'AWESOME Sink': { in: 'b8' },
   'Truck Station': { in: 'b5', out: 'b11' }, 'Fluid Truck Station': { in: 'p5', out: 'p11' }, 'Drone Port': { in: 'b8', out: 'b16' },
@@ -776,29 +776,34 @@ const PORTS = {
 };
 
 // Every other building. [name, group, kind, width, length, height, "confirmed" size?]
-// Sizes marked false are not in the brief and still need checking on the wiki.
+// Sizes the brief left open, and all heights, come from the Satisfactory Wiki. false = the wiki has no size either.
 const OTHER = [
-  ['Geothermal Generator', 'Power', 'static', 19, 20, null, true], ['Alien Power Augmenter', 'Power', 'augmenter', 28, 28, null, true],
-  ['Conveyor Splitter', 'Belts', 'splitter', 4, 4, 2, true], ['Smart Splitter', 'Belts', 'smart', 4, 4, 2, true], ['Programmable Splitter', 'Belts', 'smart', 4, 4, 2, true],
-  ['Conveyor Merger', 'Belts', 'merger', 4, 4, 2, true], ['Priority Merger', 'Belts', 'priority', 4, 4, 2, true],
+  ['Geothermal Generator', 'Power', 'static', 19, 20, 34, true], ['Alien Power Augmenter', 'Power', 'augmenter', 28, 28, 28, true],
+  ['Conveyor Splitter', 'Belts', 'splitter', 4, 4, 3, true], ['Smart Splitter', 'Belts', 'smart', 4, 4, 3, true], ['Programmable Splitter', 'Belts', 'smart', 4, 4, 3, true],
+  ['Conveyor Merger', 'Belts', 'merger', 4, 4, 3, true], ['Priority Merger', 'Belts', 'priority', 4, 4, 3, true],
   ['Conveyor Lift', 'Belts', 'lift', 2, 2, null, true],
-  ['Pipeline Junction', 'Pipes', 'junction', 4, 4, 2, false], ['Pipeline T-Junction', 'Pipes', 'junction', 3, 4, 2, true], ['Valve', 'Pipes', 'valve', 2, 2, 2, false],
-  ['Pipeline Pump Mk.1', 'Pipes', 'pump', 2, 4, 2, false], ['Pipeline Pump Mk.2', 'Pipes', 'pump', 2, 4, 2, false], ['Pipe Riser', 'Pipes', 'lift', 2, 2, null, true],
-  ['Storage Container', 'Storage', 'store', 5, 11, null, true], ['Industrial Storage Container', 'Storage', 'store', 10, 11, null, false],
-  ['Fluid Buffer', 'Storage', 'store', 6, 6, null, true], ['Industrial Fluid Buffer', 'Storage', 'store', 14, 14, null, true],
-  ['Dimensional Depot Uploader', 'Storage', 'sink', 5, 10, null, true], ['AWESOME Sink', 'Storage', 'sink', 16, 13, null, false],
+  ['Pipeline Junction', 'Pipes', 'junction', 4, 4, 2, true], ['Pipeline T-Junction', 'Pipes', 'junction', 3, 4, 2, true], ['Valve', 'Pipes', 'valve', 2, 2, 2, true],
+  ['Pipeline Pump Mk.1', 'Pipes', 'pump', 2, 4, 2, true], ['Pipeline Pump Mk.2', 'Pipes', 'pump', 2, 5, 2, true], ['Pipe Riser', 'Pipes', 'lift', 2, 2, null, true],
+  ['Storage Container', 'Storage', 'store', 5, 11, 4, true], ['Industrial Storage Container', 'Storage', 'store', 5, 11, 8, true],
+  ['Fluid Buffer', 'Storage', 'store', 6, 6, 8, true], ['Industrial Fluid Buffer', 'Storage', 'store', 14, 14, 12, true],
+  ['Dimensional Depot Uploader', 'Storage', 'sink', 5, 10, 4.25, true], ['AWESOME Sink', 'Storage', 'sink', 16, 13, 24, true],
   ['Belt Entry', 'In and out', 'entry', 4, 4, null, true], ['Belt Exit', 'In and out', 'exit', 4, 4, null, true], ['Pipe Entry', 'In and out', 'entry', 4, 4, null, true], ['Pipe Exit', 'In and out', 'exit', 4, 4, null, true],
-  ['Truck Station', 'Transport', 'station', 16, 22, null, true], ['Fluid Truck Station', 'Transport', 'station', 16, 22, null, true], ['Drone Port', 'Transport', 'station', 24, 24, null, true],
-  ['Train Station', 'Transport', 'static', 34, 16, null, true], ['Freight Platform', 'Transport', 'station', 34, 16, null, true], ['Fluid Freight Platform', 'Transport', 'station', 34, 16, null, true], ['Empty Platform', 'Transport', 'static', 34, 16, null, true],
-  ['Power Pole Mk.1', 'Power', 'static', 1, 1, null, false], ['Power Pole Mk.2', 'Power', 'static', 1, 1, null, false], ['Power Pole Mk.3', 'Power', 'static', 1, 1, null, false],
-  ['Power Tower', 'Power', 'static', 14, 12, null, true], ['Power Storage', 'Power', 'static', 6, 6, null, true], ['Power Switch', 'Power', 'static', 2, 2, null, false], ['Priority Power Switch', 'Power', 'static', 2, 2, null, false]
+  ['Truck Station', 'Transport', 'station', 16, 22, 12, true], ['Fluid Truck Station', 'Transport', 'station', 16, 22, 12, true], ['Drone Port', 'Transport', 'station', 24, 24, 15, true],
+  ['Train Station', 'Transport', 'static', 34, 16, 20, true], ['Freight Platform', 'Transport', 'station', 34, 16, 20, true], ['Fluid Freight Platform', 'Transport', 'station', 34, 16, 20, true], ['Empty Platform', 'Transport', 'static', 34, 16, 1, true],
+  ['Power Pole Mk.1', 'Power', 'static', 1, 1, 7, true], ['Power Pole Mk.2', 'Power', 'static', 1, 1, 8, true], ['Power Pole Mk.3', 'Power', 'static', 1, 1, 9, true],
+  ['Power Tower', 'Power', 'static', 14, 12, 30, true], ['Power Storage', 'Power', 'static', 6, 6, 12, true], ['Power Switch', 'Power', 'static', 2, 1, 3, true], ['Priority Power Switch', 'Power', 'static', 2, 2, null, false]
 ];
+
+// Heights of extractors and generators, the one size the brief has no number for, and two stack sizes (wiki).
+// A Water Extractor is 26 m tall, of which 17 m is above the water.
+const HEIGHTS = { 'Miner Mk.1': 18, 'Miner Mk.2': 18, 'Miner Mk.3': 18, 'Oil Extractor': 20, 'Water Extractor': 17, 'Resource Well Pressurizer': 23, 'Resource Well Extractor': 5, 'Biomass Burner': 10, 'Coal-Powered Generator': 36, 'Fuel-Powered Generator': 27, 'Nuclear Power Plant': 39 };
+const WELL_EXTRACTOR = [4, 4], MORE_STACKS = { 'Somersloop': 50, 'Mercer Sphere': 50 };
 
 const DATA = (() => {
   const recipes = GAME.recipes.map(([name, machine, alt, time, i, o, mw], idx) => ({ name, machine, alt: !!alt, time, in: i, out: o, mw: mw || null, idx }));
   const byName = Object.fromEntries(recipes.map(r => [r.name, r]));
   const fluids = new Set(GAME.fluids), items = {};
-  const add = (n, kind) => items[n] || (items[n] = { name: n, fluid: fluids.has(n), kind, recipes: [], usedIn: [], def: null, stack: GAME.stacks[n] || 0 });
+  const add = (n, kind) => items[n] || (items[n] = { name: n, fluid: fluids.has(n), kind, recipes: [], usedIn: [], def: null, stack: GAME.stacks[n] || MORE_STACKS[n] || 0 });
   GAME.mined.forEach(n => add(n, 'raw')); GAME.collected.forEach(n => add(n, 'collected')); GAME.waste.forEach(n => add(n, 'waste'));
   for (const r of recipes) { r.in.forEach(([n]) => add(n, 'part').usedIn.push(r.name)); r.out.forEach(([n]) => add(n, 'part').recipes.push(r.name)); }
   GAME.generators.forEach(g => g.fuels.forEach(([n]) => add(n, 'part')));
@@ -821,8 +826,8 @@ const DATA = (() => {
   const portList = (spec, dir) => (spec || '').split(' ').filter(Boolean).map(s => ({ k: s[0] === 'b' ? 'belt' : 'pipe', at: +s.slice(1), side: dir === 'in' ? 'n' : 's', dir }));
   const def = (name, o) => { const p = PORTS[name] || {}; defs[name] = Object.assign({ name, ports: [...portList(p.in, 'in'), ...portList(p.out, 'out')], sized: true, h: null }, o); };
   GAME.machines.forEach(m => def(m.name, { group: 'Production', kind: 'machine', w: m.w, l: m.l, h: m.h, mw: m.mw, sloops: m.sloops }));
-  GAME.extractors.forEach(m => def(m.name, { group: 'Extraction', kind: m.rates.length ? 'extractor' : 'static', w: m.w || 6, l: m.l || 6, sized: !!m.w, mw: m.mw, rates: m.rates, fluid: m.fluid }));
-  GAME.generators.forEach(m => def(m.name, { group: 'Power', kind: 'generator', w: m.w, l: m.l, gen: m.mw, fuels: m.fuels, water: m.water }));
+  GAME.extractors.forEach(m => def(m.name, { group: 'Extraction', kind: m.rates.length ? 'extractor' : 'static', w: m.w || WELL_EXTRACTOR[0], l: m.l || WELL_EXTRACTOR[1], h: HEIGHTS[m.name], mw: m.mw, rates: m.rates, fluid: m.fluid }));
+  GAME.generators.forEach(m => def(m.name, { group: 'Power', kind: 'generator', w: m.w, l: m.l, h: HEIGHTS[m.name], gen: m.mw, fuels: m.fuels, water: m.water }));
   OTHER.forEach(([name, group, kind, w, l, h, sized]) => def(name, { group, kind, w, l, h, sized }));
   const side = (def, list) => { defs[def].ports = list.map(([s, dir, k, at]) => ({ side: s, dir, k, at: at ?? 2 })); };
   for (const s of ['Conveyor Splitter', 'Smart Splitter', 'Programmable Splitter']) side(s, [['n', 'in', 'belt'], ['s', 'out', 'belt'], ['e', 'out', 'belt'], ['w', 'out', 'belt']]);
@@ -1495,7 +1500,7 @@ const Art = (() => {
     'Oil Extractor'(d, k) { cut(.4, .6, 7.2, 12.2, .9, '#4b505a'); disc(4, 3, 1.9, DARK); disc(4, 3, 1.3, '#15101c'); box(1.1, 8.2, 5.8, 3.6, k, .4); vents(1.6, 8.8, 1.8, 2.4, 4); disc(5.4, 10, 1.1, STEEL); },
     'Water Extractor'(d, k) { for (const x of [.4, 15.6]) for (const y of [.4, 15.1]) box(x, y, 4, 4, mix(k, .3), 1.4); for (const p of [[[3, 3], [17, 16.5]], [[17, 3], [3, 16.5]]]) { line(p, INK, 1.7); line(p, STEEL, 1.3); } disc(10, 9.75, 6.8, k); disc(10, 9.75, 5.8, '#123248'); box(8.6, 15, 2.8, 4, STEEL, .3); },
     'Resource Well Pressurizer'(d, k) { cut(.5, .5, 19, 19, 5, '#454b54'); for (let i = 0; i < 6; i++) spin(10, 10, i * T / 6, () => box(5.6, -1.2, 3.2, 2.4, STEEL, .4)); disc(10, 10, 6.2, k); disc(10, 10, 4.8, DARK); },
-    'Resource Well Extractor'(d, k) { disc(3, 3, 2.7, '#454b54'); disc(3, 3, 2, k); disc(3, 3, 1.1, DARK); },
+    'Resource Well Extractor'(d, k) { disc(2, 2, 1.75, '#454b54'); disc(2, 2, 1.3, k); disc(2, 2, .7, DARK); },
     'Biomass Burner'(d, k) { cut(.4, .8, 7.2, 6.8, 1.2, k); disc(4, 4.4, 2.6, DARK); disc(4, 4.4, 2, '#5a2410'); box(5.9, 6, 1.2, 1.2, STEEL, .6); vents(1, 6.6, 3, .7, 2); },
     'Coal-Powered Generator'(d, k) { cut(.4, 1.3, 9.2, 24, 1, k); box(1.2, 2, 4, 5, DARK, .3); for (const [x, y] of [[2, 3.1], [3.3, 2.9], [4.3, 3.8], [2.5, 4.4], [3.9, 5.1], [2.2, 5.8], [3.3, 6]]) disc(x, y, .55, '#1b1c20', '#4a4e57', .1); box(1.6, 8, 6.8, 9, '#77808b', 2.6); for (const y of [10, 12.5, 15]) line([[1.6, y], [8.4, y]], INK, .18); disc(5, 21, 3, '#8a949f'); disc(5, 21, 2.5, DARK); disc(7.6, 4.6, 1.5, STEEL); disc(7.6, 4.6, 1, '#17191d'); },
     'Fuel-Powered Generator'(d, k) { cut(.5, 1, 19, 18, 1.8, '#4b505a'); box(3, 3, 14, 9.4, k, .6); for (let i = 0; i < 4; i++) { box(4 + i * 3.2, 3.8, 2.4, 3.2, DARK, .3); box(4 + i * 3.2, 8.2, 2.4, 3.2, DARK, .3); } disc(6.4, 15.6, 2.5, STEEL); disc(6.4, 15.6, 2, DARK); disc(13.6, 15.6, 2.5, STEEL); disc(13.6, 15.6, 2, DARK); box(9, 13.4, 2, 4.6, k); },
@@ -1506,7 +1511,7 @@ const Art = (() => {
     merge(d, k, n) { cut(.15, .15, 3.7, 3.7, .7, k); disc(2, 2, 1.15, DARK); for (const a of [2, 1, -1]) spin(2, 2, a * T / 4, () => { c.fillStyle = PALE; c.beginPath(); c.moveTo(-.4, 1.02); c.lineTo(0, .5); c.lineTo(.4, 1.02); c.fill(); }); if (n) { c.fillStyle = '#ffe07a'; c.fillRect(1.6, 1.75, .8, .5); } else disc(2, 2, .25, PALE, null); },
     junction(d, k) { const cx = 2, cy = 2; tube([[cx, 0], [cx, 4]], k, 1.3); tube([[d.w === 3 ? cx : 0, cy], [d.w, cy]], k, 1.3); disc(cx, cy, 1.05, mix(k, .2)); disc(cx, cy, .45, DARK); },
     Valve(d, k) { tube([[1, 0], [1, 2]], STEEL, 1.1); disc(1, 1, .75, k); line([[.5, 1], [1.5, 1]], PALE, .2); line([[1, .5], [1, 1.5]], PALE, .2); },
-    pump(d, k, n) { tube([[1, 0], [1, 4]], STEEL, 1.1); box(.15, .9, 1.7, 2.2, k, .3); c.fillStyle = PALE; for (let i = 0; i < n; i++) { c.beginPath(); c.moveTo(.55, 1.35 + i * .7); c.lineTo(1.45, 1.35 + i * .7); c.lineTo(1, 1.95 + i * .7); c.fill(); } },
+    pump(d, k, n) { tube([[1, 0], [1, d.l]], STEEL, 1.1); box(.15, .9, 1.7, d.l - 1.8, k, .3); c.fillStyle = PALE; for (let i = 0; i < n; i++) { c.beginPath(); c.moveTo(.55, 1.35 + i * .7); c.lineTo(1.45, 1.35 + i * .7); c.lineTo(1, 1.95 + i * .7); c.fill(); } },
     crate(d, k) { box(.3, .9, d.w - .6, d.l - 1.8, k, .3); const n = Math.round(d.l / 1.1); for (let i = 1; i < n; i++) line([[.5, .9 + i * (d.l - 1.8) / n], [d.w - .5, .9 + i * (d.l - 1.8) / n]], 'rgba(0,0,0,.28)', .22); line([[d.w / 2, .9], [d.w / 2, d.l - .9]], 'rgba(255,255,255,.25)', .25); },
     buffer(d, k) { slab(d); tank(d.w / 2, d.l / 2, d.w * .42, k); },
     'Dimensional Depot Uploader'(d, k) { cut(.3, 1, 4.4, 8.4, .8, k); disc(2.5, 6, 1.8, '#1d1522'); },
@@ -1518,7 +1523,7 @@ const Art = (() => {
     pole(d, k, n) { disc(.5, .5, .46, '#5b626c', INK, .08); disc(.5, .5, .24, k, null); },
     'Power Tower'(d, k) { box(.4, .4, 13.2, 11.2, null, .2, k, .5); line([[.5, .5], [13.5, 11.5]], k, .4); line([[13.5, .5], [.5, 11.5]], k, .4); disc(7, 6, 1.4, k); },
     'Power Storage'(d, k) { cut(.2, .2, 5.6, 5.6, .8, '#4b505a'); for (const x of [1, 2.6, 4.2]) box(x - .35, 1, 1.2, 4, k, .3); },
-    switchbox(d, k) { cut(.1, .1, 1.8, 1.8, .3, '#5b626c'); box(.6, .4, .8, 1.2, k, .15); }
+    switchbox(d, k) { cut(.1, .1, 1.8, d.l - .2, .3, '#5b626c'); box(.6, .2 * d.l, .8, .6 * d.l, k, .15); }
   };
   const pick = { 'Miner Mk.1': ['miner', 1], 'Miner Mk.2': ['miner', 2], 'Miner Mk.3': ['miner', 3], 'Conveyor Splitter': ['split', 0], 'Smart Splitter': ['split', 1], 'Programmable Splitter': ['split', 2], 'Conveyor Merger': ['merge', 0], 'Priority Merger': ['merge', 1], 'Pipeline Junction': ['junction'], 'Pipeline T-Junction': ['junction'], 'Pipeline Pump Mk.1': ['pump', 1], 'Pipeline Pump Mk.2': ['pump', 2], 'Storage Container': ['crate'], 'Industrial Storage Container': ['crate'], 'Fluid Buffer': ['buffer'], 'Industrial Fluid Buffer': ['buffer'], 'Belt Entry': ['entry'], 'Belt Exit': ['entry'], 'Pipe Entry': ['entry'], 'Pipe Exit': ['entry'], 'Truck Station': ['station'], 'Fluid Truck Station': ['station'], 'Train Station': ['train'], 'Freight Platform': ['train'], 'Fluid Freight Platform': ['train'], 'Empty Platform': ['train'], 'Power Pole Mk.1': ['pole', 1], 'Power Pole Mk.2': ['pole', 2], 'Power Pole Mk.3': ['pole', 3], 'Power Switch': ['switchbox'], 'Priority Power Switch': ['switchbox'] };
 
@@ -1539,7 +1544,7 @@ const Art = (() => {
     miner(t) { spin(3, 3.7, t * 4, () => { for (let i = 0; i < 3; i++) { c.rotate(T / 3); box(-.35, -1.85, .7, 1.7, PALE, .2, INK, .1); } }); disc(3, 3.7, .55, '#f2a65a'); },
     'Oil Extractor'(t) { const s = Math.sin(t * 2.4) * .8; line([[4, 3 + s * .3], [4, 9 + s]], INK, 1.2); line([[4, 3 + s * .3], [4, 9 + s]], '#e0a02f', .8); disc(4, 3 + s * .3, .8, PALE); },
     'Water Extractor'(t) { spin(10, 9.75, t * 1.6, () => fan(5.4, 5, 'rgba(190,226,246,.9)')); disc(10, 9.75, .9, PALE); },
-    'Resource Well Pressurizer'(t) { spin(10, 10, t * 2, () => fan(4.5, 6, PALE)); }, 'Resource Well Extractor'(t) { glow(3, 3, 1.2 + .2 * Math.sin(t * 4), '#fff', '#8fd0d8'); },
+    'Resource Well Pressurizer'(t) { spin(10, 10, t * 2, () => fan(4.5, 6, PALE)); }, 'Resource Well Extractor'(t) { glow(2, 2, .8 + .15 * Math.sin(t * 4), '#fff', '#8fd0d8'); },
     'Biomass Burner'(t) { glow(4, 4.4, 2.2 + .2 * Math.sin(t * 8), '#ffe9a0', '#ff7a1f'); },
     'Coal-Powered Generator'(t) { spin(5, 21, t * 4, () => fan(2.3, 5, PALE)); disc(7.6, 4.6, .4 + .5 * ((t * .6) % 1), `rgba(210,214,220,${.5 - .45 * ((t * .6) % 1)})`, null); },
     'Fuel-Powered Generator'(t) { for (let i = 0; i < 4; i++) { box(4.3 + i * 3.2, 4.1 + 1.2 * swing(t + i * .25, 1.2), 1.8, 1.3, PALE, .2); box(4.3 + i * 3.2, 9.7 - 1.2 * swing(t + i * .25 + .5, 1.2), 1.8, 1.3, PALE, .2); } spin(6.4, 15.6, t * 5, () => fan(1.8, 4, PALE)); spin(13.6, 15.6, -t * 5, () => fan(1.8, 4, PALE)); },
@@ -1559,7 +1564,7 @@ const Art = (() => {
     extractor: 'M5 1v6M2.500 5L5 9l2.500-4M2 1h6', generator: 'M5.800 .8L2.200 5.600h2.600L4.200 9.200 7.800 4.400H5.200z'
   };
   // Where the picture of the item being made goes: [x, y, size] in metres
-  const SPOT = { 'Smelter': [2.5, 7.6, 2.2], 'Foundry': [5, 7.3, 2.6], 'Constructor': [4, 5.3, 3.2], 'Assembler': [4.5, 8.2, 3.4], 'Manufacturer': [9, 11.2, 5], 'Refinery': [2.7, 14, 3], 'Packager': [4, 4, 2.4], 'Blender': [9, 8, 4.4], 'Converter': [8, 8, 4.4], 'Particle Accelerator': [12, 17, 6], 'Quantum Encoder': [11, 25, 6.4], 'Miner Mk.1': [3, 9.8, 2.4], 'Miner Mk.2': [3, 9.8, 2.4], 'Miner Mk.3': [3, 9.8, 2.4], 'Oil Extractor': [4, 6.1, 2.6], 'Water Extractor': [10, 9.75, 4], 'Resource Well Extractor': [3, 3, 2.4], 'Biomass Burner': [4, 4.4, 2.6], 'Coal-Powered Generator': [5, 12.5, 4], 'Fuel-Powered Generator': [10, 7.6, 4], 'Nuclear Power Plant': [18, 12.6, 6], 'Belt Entry': [2, 2, 2.5], 'Belt Exit': [2, 2, 2.5], 'Pipe Entry': [2, 2, 2.5], 'Pipe Exit': [2, 2, 2.5], 'Storage Container': [2.5, 5.5, 3], 'Industrial Storage Container': [5, 5.5, 4], 'Fluid Buffer': [3, 3, 2.6], 'Industrial Fluid Buffer': [7, 7, 5] };
+  const SPOT = { 'Smelter': [2.5, 7.6, 2.2], 'Foundry': [5, 7.3, 2.6], 'Constructor': [4, 5.3, 3.2], 'Assembler': [4.5, 8.2, 3.4], 'Manufacturer': [9, 11.2, 5], 'Refinery': [2.7, 14, 3], 'Packager': [4, 4, 2.4], 'Blender': [9, 8, 4.4], 'Converter': [8, 8, 4.4], 'Particle Accelerator': [12, 17, 6], 'Quantum Encoder': [11, 25, 6.4], 'Miner Mk.1': [3, 9.8, 2.4], 'Miner Mk.2': [3, 9.8, 2.4], 'Miner Mk.3': [3, 9.8, 2.4], 'Oil Extractor': [4, 6.1, 2.6], 'Water Extractor': [10, 9.75, 4], 'Resource Well Extractor': [2, 2, 1.5], 'Biomass Burner': [4, 4.4, 2.6], 'Coal-Powered Generator': [5, 12.5, 4], 'Fuel-Powered Generator': [10, 7.6, 4], 'Nuclear Power Plant': [18, 12.6, 6], 'Belt Entry': [2, 2, 2.5], 'Belt Exit': [2, 2, 2.5], 'Pipe Entry': [2, 2, 2.5], 'Pipe Exit': [2, 2, 2.5], 'Storage Container': [2.5, 5.5, 3], 'Industrial Storage Container': [5, 5.5, 4], 'Fluid Buffer': [3, 3, 2.6], 'Industrial Fluid Buffer': [7, 7, 5] };
 
   function body(ctx, type) {
     const d = DATA.defs[type], k = COLOR[type] || STEEL, [fn, n] = B[type] ? [type, 0] : pick[type] || []; c = ctx;

@@ -1,6 +1,6 @@
 # Progress
 
-**Current step:** all 10 steps are built and every test in section 12 passes. Open: sizes marked "check" (see Known problems).
+**Current step:** all 10 steps are built and every test in section 12 passes.
 
 ## Finished
 1. Data generated from BRIEF.md (276 recipes: 168 + 108). Test 1.
@@ -28,8 +28,10 @@
 - Belt supports, power poles and wire are only counted where they are placed.
 - The Barlow font (open license, src/fonts/LICENSE) is embedded, so the file works offline.
 
+- Sizes marked "check", all heights, the stack sizes of Somersloop and Mercer Sphere (50) and the pipe cost (one set of parts for each piece of up to 56 m) were confirmed on satisfactory.wiki.gg. `tests/04-wiki.mjs` holds them. Power poles are 0.8 m wide there and take 1 m here.
+
 ## Known problems
-- satisfactory.wiki.gg is blocked in this environment, so these are unconfirmed (`false` in src/02b-data.js, table OTHER; the page says "size not confirmed"): Industrial Storage Container, AWESOME Sink, Resource Well Extractor, Pipeline Junction, Valve, pumps, power poles and switches, some heights, and one set of pipe parts per 56 m.
-- The brief has no stack size for Somersloop and Mercer Sphere, so they show "?" slots.
+- The wiki gives no size for the Priority Power Switch. It is drawn as 2 x 2 m and the page says "size not confirmed".
+- Port positions are estimates, because neither the brief nor the wiki lists them. They are in one table, PORTS in src/02b-data.js. The two belts at each end of an Industrial Storage Container are drawn side by side to keep both visible.
 - Belts may cross each other in the drawing. In the game, one of them has to go over the other.
 - Stage 2 pages (guides, about, privacy.html, ads.txt) are not made yet, as the brief asks.
